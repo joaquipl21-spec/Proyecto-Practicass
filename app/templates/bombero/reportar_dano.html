@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Reportar Daño{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Reportar Daño</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Elemento asignado</label>
+                        <select name="prenda_id" class="form-select" required>
+                            <option value="">Seleccionar elemento...</option>
+                            {% for prenda in prendas %}
+                            <option value="{{ prenda.id }}">{{ prenda.codigo }} - {{ prenda.tipo.nombre }} ({{ prenda.talla }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descripción del daño</label>
+                        <textarea name="mensaje" class="form-control" rows="4" required placeholder="Ej: rotura en la casaca por rasguño en salida..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100">Enviar Reporte</button>
+                </form>
+                <div class="mt-3 text-center">
+                    <a href="{{ url_for('bombero.index') }}" class="btn btn-outline-secondary">Volver</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

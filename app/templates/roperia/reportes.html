@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Reportes de Daño{% endblock %}
+
+{% set acciones = {
+    'PENDIENTE': [
+        ('EN_PROCESO', 'Iniciar proceso', 'bi-arrow-right-circle', 'primary'),
+        ('EN_GARANTIA', 'A garantía', 'bi-arrow-repeat', 'warning'),
+        ('RESUELTO', 'Resolver', 'bi-check-lg', 'success')
+    ],
+    'EN_PROCESO': [
+        ('EN_GARANTIA', 'A garantía', 'bi-arrow-repeat', 'warning'),
+        ('RESUELTO', 'Resolver', 'bi-check-lg', 'success')
+    ],
+    'EN_GARANTIA': [
+        ('EN_PROCESO', 'En proceso', 'bi-wrench', 'primary'),
+        ('RESUELTO', 'Resolver', 'bi-check-lg', 'success')
+    ]
+} %}
+
+{% block content %}
+<h2><i class="bi bi-exclamation-triangle"></i> Reportes de Daño</h2>
+
+<div class="alert alert-light border small">
+    Ciclo del reporte: <strong>PENDIENTE → EN_PROCESO → EN_GARANTIA → RESUELTO</strong>.
+    Al pasar a EN_PROCESO o EN_GARANTIA, el elemento también cambia de estado.
+    Al <strong>resolver</strong>, elegí en <em>Resultado</em> qué pasó con el elemento:
+    <strong>Se reparó</strong> (vuelve a DISPONIBLE), <strong>No se pudo reparar</strong>
+    (queda DAÑADA, ya no se asigna) o <strong>Totalmente destruido</strong> (baja del stock).
+    En <em>Mensaje (opcional)</em> podés escribir una novedad (ej: "se rajo") que queda
+    guardada en el <a href="{{ url_for('roperia.historial') }}">historial de novedades</a>.
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Elemento</th>
+                        <th>Bombero</th>
+                        <th>Mensaje</th>
+                        <th>Fecha</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reporte in reportes %}
+                    <tr>
+                        <td>#{{ reporte.id }}</td>
+                        <td><a href="{{ url_for('roperia.detalle', prenda_id=reporte.prenda_id) }}"><strong>{{ reporte.prenda.codigo }}</strong></a></td>
+                        <td>{{ reporte.bombero.apellido }}, {{ reporte.bombero.nombre }}</td>
+                        <td>{{ reporte.mensaje }}</td>
+                        <td>{{ reporte.fecha.strftime('%d/%m/%Y %H:%M') if reporte.fecha else '-' }}</td>
+                        <td>
+                            <span class="badge {% if reporte.estado == 'PENDIENTE' %}bg-warning text-dark{% elif reporte.estado == 'EN_PROCESO' %}bg-primary{% elif reporte.estado == 'EN_GARANTIA' %}badge-purple{% else %}bg-success{% endif %}">
+                                {{ reporte.estado.replace('_', ' ') }}
+                            </span>
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('roperia.reporte_estado', reporte_id=reporte.id) }}"
+                                  class="d-flex flex-wrap gap-1 align-items-center">
+                                {% if acciones.get(reporte.estado) %}
+                                <input type="text" name="observacion" class="form-control form-control-sm"
+                                       style="max-width:170px" maxlength="255"
+                                       placeholder="Mensaje (opcional)"
+                                       aria-label="Mensaje sobre el cambio">
+                                <select name="resultado" class="form-select form-select-sm"
+                                        style="max-width:180px"
+                                        aria-label="Resultado al resolver"
+                                        title="Resultado que se aplica al resolver">
+                                    <option value="REPARADO" selected>Resultado: Se reparó</option>
+                                    <option value="NO_REPARABLE">Resultado: No se pudo reparar</option>
+                                    <option value="DESTRUIDO">Resultado: Totalmente destruido</option>
+                                </select>
+                                {% endif %}
+                                {% for estado, texto, icono, color in acciones.get(reporte.estado, []) %}
+                                <button type="submit" name="estado" value="{{ estado }}" class="btn btn-sm btn-{{ color }}"
+                                        onclick="return confirmarAccion(this.form, '{{ estado }}', '{{ reporte.prenda.codigo }}', '#{{ reporte.id }}');">
+                                    <i class="bi {{ icono }}"></i> {{ texto }}
+                                </button>
+                                {% endfor %}
+                            </form>
+                            {% if reporte.estado == 'RESUELTO' %}
+                            <div class="text-muted small mt-1">
+                                Resuelto por {{ reporte.resuelto_por }}{% if reporte.resultado %} · {{ resultado_etiqueta(reporte.resultado) }}{% endif %}
+                            </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">No hay reportes de daño.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+// Confirmación al mover un reporte. Al RESUELTO avisa qué pasa con el elemento
+// según el Resultado elegido en el desplegable (obligatorio verlo antes de BAJA).
+function confirmarAccion(form, estado, codigo, id) {
+    const general = '¿Aplicar el cambio del reporte ' + id +
+                    ' sobre el elemento ' + codigo + '?';
+    if (estado !== 'RESUELTO') {
+        return confirm(general);
+    }
+    const sel = form.querySelector('select[name="resultado"]');
+    const resultado = sel ? sel.value : 'REPARADO';
+    const mensajes = {
+        'REPARADO': 'El elemento vuelve a DISPONIBLE y se puede asignar de nuevo.',
+        'NO_REPARABLE': 'El elemento queda DAÑADA: sigue en el inventario pero NO se asigna más.',
+        'DESTRUIDO': 'ATENCIÓN: el elemento pasa a BAJA_DESTRUIDA, sale del stock y no se puede deshacer desde esta pantalla.'
+    };
+    const etiquetas = {
+        'REPARADO': 'Se reparó',
+        'NO_REPARABLE': 'No se pudo reparar',
+        'DESTRUIDO': 'Totalmente destruido'
+    };
+    const extra = sel ? '\n\nResultado elegido: ' + etiquetas[resultado] +
+                        '\n' + mensajes[resultado] : '';
+    return confirm(general + extra);
+}
+</script>
+{% endblock %}

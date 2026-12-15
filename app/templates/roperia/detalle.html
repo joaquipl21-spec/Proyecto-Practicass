@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}Elemento {{ prenda.codigo }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2>
+        <i class="bi bi-tag"></i> <strong>{{ prenda.codigo }}</strong>
+        <span class="badge badge-estado
+            {% if prenda.estado == 'DISPONIBLE' %}bg-success
+            {% elif prenda.estado == 'RESERVA' %}bg-info
+            {% elif prenda.estado == 'DAÑADA' %}bg-warning text-dark
+            {% elif prenda.estado == 'EN_REPARACION' %}bg-secondary
+            {% elif prenda.estado == 'EN_PROCESO' %}bg-primary
+            {% elif prenda.estado == 'EN_GARANTIA' %}badge-purple
+            {% else %}bg-danger{% endif %}">
+            {{ prenda.estado.replace('_', ' ') }}
+        </span>
+        {% if prenda.en_garantia %}
+        <span class="badge badge-garantia"><i class="bi bi-shield-check"></i> En garantía</span>
+        {% endif %}
+        {% if prenda.estado_vencimiento == 'VENCIDO' %}
+        <span class="badge badge-vencido">Vencido {{ prenda.vencimiento.strftime('%d/%m/%Y') }}</span>
+        {% elif prenda.estado_vencimiento == 'POR_VENCER' %}
+        <span class="badge badge-por-vencer">Vence {{ prenda.vencimiento.strftime('%d/%m/%Y') }}</span>
+        {% endif %}
+    </h2>
+    <a href="{{ url_for('roperia.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver al inventario</a>
+</div>
+
+<div class="row">
+    <!-- Datos del elemento -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white"><i class="bi bi-info-circle"></i> Datos del elemento</div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><th>Código</th><td>{{ prenda.codigo }}</td></tr>
+                    <tr><th>Tipo</th><td>{{ prenda.tipo.nombre }}</td></tr>
+                    <tr><th>Talla</th><td>{{ prenda.talla }}</td></tr>
+                    <tr><th>Proveedor</th><td>{{ prenda.proveedor.nombre if prenda.proveedor else '—' }}</td></tr>
+                    <tr><th>Ingreso</th><td>{{ prenda.fecha_ingreso.strftime('%d/%m/%Y %H:%M') if prenda.fecha_ingreso else '—' }}</td></tr>
+                    <tr><th>Fabricación</th><td>{{ prenda.fecha_fabricacion.strftime('%d/%m/%Y') if prenda.fecha_fabricacion else '—' }}</td></tr>
+                    <tr>
+                        <th>Vencimiento</th>
+                        <td>
+                            {% if prenda.vencimiento %}
+                                <strong>{{ prenda.vencimiento.strftime('%d/%m/%Y') }}</strong>
+                                <div class="form-text">Vida útil: {{ prenda.fecha_fabricacion.year }} + 10 años</div>
+                            {% else %}
+                                <span class="text-muted">Sin fecha de fabricación</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Garantía hasta</th>
+                        <td>
+                            {% if prenda.garantia_hasta %}
+                                {{ prenda.garantia_hasta.strftime('%d/%m/%Y') }}
+                                {% if prenda.en_garantia %}
+                                <span class="badge badge-garantia">Vigente</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Vencida</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">Sin garantía cargada</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Asignada a</th>
+                        <td>
+                            {% if prenda.asignacion_vigente %}
+                            <strong>{{ prenda.asignacion_vigente.bombero.apellido }}, {{ prenda.asignacion_vigente.bombero.nombre }}</strong>
+                            <div class="form-text">Desde {{ prenda.asignacion_vigente.fecha_inicio.strftime('%d/%m/%Y') if prenda.asignacion_vigente.fecha_inicio else '—' }}</div>
+                            {% else %}
+                            <span class="text-muted">Sin asignar</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Acciones -->
+        <div class="card shadow-sm mt-3">
+            <div class="card-header"><i class="bi bi-gear"></i> Acciones</div>
+            <div class="card-body d-flex flex-column gap-2">
+                <a href="{{ url_for('roperia.editar', prenda_id=prenda.id) }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-pencil"></i> Editar datos
+                </a>
+                <a href="{{ url_for('roperia.cambiar_estado', prenda_id=prenda.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-arrow-left-right"></i> Cambiar estado
+                </a>
+                {% if prenda.asignacion_vigente %}
+                <form method="POST" action="{{ url_for('roperia.devolver', prenda_id=prenda.id) }}"
+                      onsubmit="return confirm('¿Devolver este elemento a ropería?');">
+                    <button type="submit" class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-arrow-return-left"></i> Devolver a ropería
+                    </button>
+                </form>
+                {% else %}
+                <a href="{{ url_for('roperia.asignar') }}" class="btn btn-outline-primary">
+                    <i class="bi bi-person-check"></i> Asignar a un bombero
+                </a>
+                {% endif %}
+
+                {% if not prenda.envio_garantia_pendiente and prenda.estado != 'BAJA_DESTRUIDA' %}
+                <details>
+                    <summary class="btn btn-outline-warning w-100 text-center" style="list-style:none; cursor:pointer;">
+                        <i class="bi bi-send"></i> Enviar a garantía
+                    </summary>
+                    <form method="POST" action="{{ url_for('roperia.garantia_enviar', prenda_id=prenda.id) }}" class="mt-2">
+                        <label class="form-label small">Motivo del envío</label>
+                        <textarea name="motivo" class="form-control form-control-sm mb-2" rows="2" required
+                                  placeholder="Ej: costura rota, vidrio rajado..."></textarea>
+                        <button type="submit" class="btn btn-warning btn-sm w-100"
+                                onclick="return confirm('¿Enviar este elemento a garantía? Su estado pasará a EN GARANTIA.');">
+                            Confirmar envío
+                        </button>
+                    </form>
+                </details>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Historial / asignaciones / reportes -->
+    <div class="col-lg-8 mb-4">
+        <!-- Envíos a garantía -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-purple text-white" style="background-color:#6f42c1;">
+                <i class="bi bi-arrow-repeat"></i> Historial de envíos a garantía
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:110px">Enviado</th>
+                                <th>Motivo</th>
+                                <th style="width:110px">Resultado</th>
+                                <th style="width:110px">Regreso</th>
+                                <th>Observaciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for e in prenda.envios_garantia %}
+                            <tr>
+                                <td class="small">{{ e.fecha_envio.strftime('%d/%m/%Y') if e.fecha_envio else '—' }}</td>
+                                <td class="small">{{ e.motivo }}</td>
+                                <td>
+                                    <span class="badge {% if e.resultado == 'PENDIENTE' %}bg-warning text-dark{% elif e.resultado == 'RESUELTO' %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ e.resultado }}
+                                    </span>
+                                </td>
+                                <td class="small">{{ e.fecha_regreso.strftime('%d/%m/%Y') if e.fecha_regreso else '—' }}</td>
+                                <td class="small">{{ e.observaciones or '—' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center text-muted">Nunca se envió a garantía.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Historial de estados -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-dark text-white"><i class="bi bi-clock-history"></i> Historial de estados</div>
+            <div class="card-body">
+                {% if current_user.es_encargado %}
+                <form method="POST" action="{{ url_for('roperia.agregar_nota', prenda_id=prenda.id) }}"
+                      class="d-flex gap-2 mb-3">
+                    <input type="text" name="nota" class="form-control form-control-sm" maxlength="255" required
+                           placeholder="Agregar novedad sin cambiar el estado (ej: se rajo la cremallera)">
+                    <button type="submit" class="btn btn-sm btn-outline-dark text-nowrap">
+                        <i class="bi bi-plus-circle"></i> Agregar
+                    </button>
+                </form>
+                {% endif %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:150px">Fecha</th>
+                                <th>Cambio</th>
+                                <th>Observación</th>
+                                <th style="width:130px">Usuario</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for h in historial %}
+                            <tr>
+                                <td class="small">{{ h.fecha_cambio.strftime('%d/%m/%Y %H:%M') if h.fecha_cambio else '—' }}</td>
+                                <td class="small">
+                                    {% if h.estado_anterior and h.estado_anterior != h.estado_nuevo %}
+                                    {{ h.estado_anterior.replace('_', ' ') }} → <strong>{{ h.estado_nuevo.replace('_', ' ') }}</strong>
+                                    {% else %}
+                                    <strong>{{ h.estado_nuevo.replace('_', ' ') }}</strong>
+                                    {% endif %}
+                                </td>
+                                <td class="small">{{ h.observacion or '—' }}</td>
+                                <td class="small text-muted">{{ h.usuario or '—' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted">Sin historial registrado.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Historial de asignaciones -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header"><i class="bi bi-people"></i> Quién lo tuvo (asignaciones)</div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Bombero</th>
+                                <th style="width:120px">Desde</th>
+                                <th style="width:120px">Hasta</th>
+                                <th style="width:130px">Asignada por</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in asignaciones %}
+                            <tr>
+                                <td>
+                                    <strong>{{ a.bombero.apellido }}, {{ a.bombero.nombre }}</strong>
+                                    {% if a.vigente %}<span class="badge bg-success">Vigente</span>{% endif %}
+                                </td>
+                                <td class="small">{{ a.fecha_inicio.strftime('%d/%m/%Y') if a.fecha_inicio else '—' }}</td>
+                                <td class="small">{{ a.fecha_fin.strftime('%d/%m/%Y') if a.fecha_fin else '—' }}</td>
+                                <td class="small text-muted">{{ a.asignado_por or '—' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted">Nunca estuvo asignado.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reportes de daño -->
+        <div class="card shadow-sm">
+            <div class="card-header {% if reportes|rejectattr('estado', 'equalto', 'RESUELTO')|list %}bg-danger text-white{% else %}bg-light{% endif %}">
+                <i class="bi bi-exclamation-triangle"></i> Reportes de daño
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:140px">Fecha</th>
+                                <th>Reportado por</th>
+                                <th>Mensaje</th>
+                                <th style="width:130px">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in reportes %}
+                            <tr>
+                                <td class="small">{{ r.fecha.strftime('%d/%m/%Y %H:%M') if r.fecha else '—' }}</td>
+                                <td class="small">{{ r.bombero.apellido }}, {{ r.bombero.nombre }}</td>
+                                <td class="small">{{ r.mensaje }}</td>
+                                <td>
+                                    <span class="badge {% if r.estado == 'PENDIENTE' %}bg-warning text-dark{% elif r.estado == 'EN_PROCESO' %}bg-primary{% elif r.estado == 'EN_GARANTIA' %}badge-purple{% else %}bg-success{% endif %}">
+                                        {{ r.estado.replace('_', ' ') }}
+                                    </span>
+                                    {% if r.resultado %}
+                                    <div class="text-muted" style="font-size:.75rem">
+                                        {{ resultado_etiqueta(r.resultado) }}
+                                    </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted">Sin reportes de daño. ✅</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

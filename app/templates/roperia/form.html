@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Editar Elemento' if prenda else 'Nuevo Elemento' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-{{ 'pencil' if prenda else 'plus-lg' }}"></i>
+                    {{ 'Editar Elemento' if prenda else 'Nuevo Elemento' }}
+                    {% if prenda %}<span class="fw-bold">{{ prenda.codigo }}</span>{% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Código único del elemento</label>
+                        <input type="text" name="codigo" class="form-control" required
+                               placeholder="Ej: CAS-001" value="{{ valores.codigo or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Talla</label>
+                        <input type="text" name="talla" class="form-control" required
+                               placeholder="Ej: M, 42, L" value="{{ valores.talla or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tipo de elemento</label>
+                        <select name="tipo_id" class="form-select" required>
+                            <option value="">Seleccionar...</option>
+                            {% for tipo in tipos %}
+                            <option value="{{ tipo.id }}"
+                                {% if valores.tipo_id and valores.tipo_id|string == tipo.id|string %}selected{% endif %}>
+                                {{ tipo.nombre }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">¿Falta uno? Crealo en <a href="{{ url_for('roperia.tipos_index') }}" target="_blank">Tipos</a>.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Proveedor <span class="text-muted">(opcional)</span>
+                            <a href="{{ url_for('proveedores.agregar') }}" target="_blank" class="small ms-1">
+                                <i class="bi bi-plus-circle"></i> Nuevo proveedor
+                            </a>
+                        </label>
+                        <select name="proveedor_id" class="form-select">
+                            <option value="">— Sin proveedor —</option>
+                            {% for prov in proveedores %}
+                            <option value="{{ prov.id }}"
+                                {% if valores.proveedor_id == prov.id %}selected{% endif %}>
+                                {{ prov.nombre }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Podés dejarlo vacío o agregarlo después.</div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label">Fabricación <span class="text-muted">(opcional)</span></label>
+                            <input type="text" name="fecha_fabricacion" class="form-control"
+                                   placeholder="2019 o 15/03/2019"
+                                   value="{{ valores.fecha_fabricacion or '' }}">
+                            <div class="form-text">El vencimiento se calcula solo: fabricación + 10 años.</div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label">Garantía hasta <span class="text-muted">(opcional)</span></label>
+                            <input type="text" name="garantia_hasta" class="form-control"
+                                   placeholder="dd/mm/aaaa"
+                                   value="{{ valores.garantia_hasta or '' }}">
+                            <div class="form-text">Mientras esté vigente se avisa en el panel.</div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100">
+                        {{ 'Guardar Cambios' if prenda else 'Dar de Alta' }}
+                    </button>
+                </form>
+                <div class="mt-3 text-center">
+                    <a href="{{ url_for('roperia.index') }}" class="btn btn-outline-secondary">Volver</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

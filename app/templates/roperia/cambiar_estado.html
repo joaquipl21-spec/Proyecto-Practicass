@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Cambiar Estado - {{ prenda.codigo }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0"><i class="bi bi-pencil"></i> Cambiar Estado</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Elemento</label>
+                        <input type="text" class="form-control" value="{{ prenda.codigo }} ({{ prenda.tipo.nombre }} - {{ prenda.talla }})" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Estado actual</label>
+                        <input type="text" class="form-control" value="{{ prenda.estado.replace('_', ' ') }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nuevo estado</label>
+                        <select name="estado" class="form-select" required>
+                            {% for estado in estados %}
+                            <option value="{{ estado }}" {% if prenda.estado == estado %}selected{% endif %}>
+                                {{ estado.replace('_', ' ') }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Observación (opcional)</label>
+                        <textarea name="observacion" class="form-control" rows="2" placeholder="Motivo del cambio..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100">Guardar Cambio</button>
+                </form>
+                <div class="mt-3 text-center">
+                    <a href="{{ url_for('roperia.index') }}" class="btn btn-outline-secondary">Volver</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

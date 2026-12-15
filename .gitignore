@@ -1,0 +1,27 @@
+# Entorno virtual
+bomberosInventario/
+.venv/
+venv/
+
+# Datos sensibles (base de datos, respaldos, fotos)
+instance/
+*.db
+*.db.sql
+
+# Variables de entorno
+.env
+
+# Notas internas con credenciales
+MEMORY.md
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Office (temporales y presentación)
+~$*
+*.pptx
+
+# Sistema
+Thumbs.db

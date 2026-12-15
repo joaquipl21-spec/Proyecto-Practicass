@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Tipos de Elemento{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-bookmark"></i> Tipos de Elemento</h2>
+    <div>
+        <a href="{{ url_for('roperia.tipo_nuevo') }}" class="btn btn-danger me-2">
+            <i class="bi bi-plus-lg"></i> Nuevo Tipo
+        </a>
+        <a href="{{ url_for('roperia.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver al inventario
+        </a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Tipo</th>
+                        <th>Descripción</th>
+                        <th class="text-center">En inventario</th>
+                        <th class="text-center">Stock mínimo</th>
+                        <th class="text-center">Va en planilla</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tipo in tipos %}
+                    <tr>
+                        <td><strong>{{ tipo.nombre }}</strong></td>
+                        <td class="small text-muted">{{ tipo.descripcion or '—' }}</td>
+                        <td class="text-center">
+                            <span class="badge bg-secondary">{{ conteo.get(tipo.id, 0) }}</span>
+                        </td>
+                        <td class="text-center">
+                            {% if tipo.stock_minimo is not none %}
+                                <span class="badge bg-info">{{ tipo.stock_minimo }}</span>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if tipo.en_planilla %}<span class="badge bg-success">Sí</span>{% else %}<span class="text-muted">No</span>{% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('roperia.tipo_editar', tipo_id=tipo.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form method="POST" action="{{ url_for('roperia.tipo_borrar', tipo_id=tipo.id) }}"
+                                  onsubmit="return confirm('¿Eliminar el tipo {{ tipo.nombre|escape }}?');" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">No hay tipos cargados.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="form-text mt-2">
+            <strong>Va en planilla:</strong> si está en "No", el tipo no aparece en las planillas CONTROL DE ROPA.
+        </div>
+    </div>
+</div>
+{% endblock %}

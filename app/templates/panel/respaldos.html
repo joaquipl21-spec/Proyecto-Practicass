@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Respaldos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-database-down"></i> Respaldos de la Base de Datos</h2>
+    <a href="{{ url_for('panel.index') }}" class="btn btn-outline-secondary"><i class="bi bi-speedometer2"></i> Volver al panel</a>
+</div>
+
+<div class="alert alert-light border small">
+    Se crea un respaldo <strong>automáticamente cada vez que se inicia el sistema</strong> (máx. uno por día),
+    guardando los últimos <strong>{{ max_backups }}</strong> en:<br>
+    <code>{{ dir_backups }}</code><br>
+    Descargá el archivo y guardalo en un pendrive o nube como copia de seguridad.
+</div>
+
+<!-- Ubicación de los respaldos -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header"><i class="bi bi-folder-symlink"></i> Carpeta donde se guardan los respaldos</div>
+    <div class="card-body">
+        <div class="mb-3">
+            <span class="form-text">Ubicación actual</span>
+            <div><code class="fs-6">{{ dir_backups }}</code>
+                {% if dir_backups != dir_default %}
+                <span class="badge bg-warning text-dark">personalizada</span>
+                {% else %}
+                <span class="badge bg-secondary">predeterminada</span>
+                {% endif %}
+            </div>
+        </div>
+        <form method="POST" action="{{ url_for('panel.ubicacion_respaldo') }}" class="row g-2 align-items-end">
+            <div class="col-md-8">
+                <label class="form-label">Nueva carpeta</label>
+                <input type="text" name="backup_dir" class="form-control" required
+                       placeholder="Ej: D:\Respaldos Bomberos  (se crea si no existe)">
+                <div class="form-text">
+                    Si cambiás la carpeta, los respaldos existentes se muestran ahí.
+                    Necesitás permiso de escritura en la ruta.
+                </div>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save"></i> Guardar ubicación
+                </button>
+            </div>
+        </form>
+        {% if dir_backups != dir_default %}
+        <form method="POST" action="{{ url_for('panel.ubicacion_respaldo') }}" class="mt-2"
+              onsubmit="return confirm('¿Volver a la carpeta predeterminada?');">
+            <input type="hidden" name="accion" value="restablecer">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-counterclockwise"></i> Restablecer carpeta predeterminada
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body d-flex justify-content-between align-items-center">
+        <div>
+            <strong>Crear respaldo ahora</strong>
+            <div class="form-text">Copia consistente de la base actual, sin interrumpir el sistema.</div>
+        </div>
+        <form method="POST" action="{{ url_for('panel.crear_respaldo') }}">
+            <button type="submit" class="btn btn-danger"><i class="bi bi-download"></i> Crear respaldo</button>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header"><i class="bi bi-list"></i> Respaldos disponibles ({{ respaldos|length }})</div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Archivo</th>
+                        <th>Fecha</th>
+                        <th class="text-end">Tamaño</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in respaldos %}
+                    <tr>
+                        <td><code>{{ r.nombre }}</code></td>
+                        <td>{{ r.fecha.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+                        <td class="text-end">{{ '%.1f'|format(r.tamano / 1024) }} KB</td>
+                        <td class="text-end">
+                            <a href="{{ url_for('panel.descargar_respaldo', nombre=r.nombre) }}"
+                               class="btn btn-sm btn-outline-success">
+                                <i class="bi bi-download"></i> Descargar
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="text-center text-muted">No hay respaldos todavía.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

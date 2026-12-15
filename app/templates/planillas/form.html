@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Editar' if planilla else 'Nueva' }} Planilla de Ropa{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>
+        <i class="bi bi-clipboard-plus"></i>
+        {{ 'Editar Planilla' if planilla else 'Nueva Planilla de Ropa' }}
+        {% if planilla %}<span class="text-muted fs-6">({{ planilla.nombre_bombero }} {{ planilla.anio }})</span>{% endif %}
+    </h2>
+    <a href="{{ url_for('planillas.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver
+    </a>
+</div>
+
+<form method="POST" id="formPlanilla">
+    <!-- ================= CABECERA ================= -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-dark text-white">
+            <i class="bi bi-person-badge"></i> Datos del bombero y del control
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Bombero *</label>
+                    <select name="personal_id" id="personal_id" class="form-select" required
+                            onchange="alElegirBombero()">
+                        <option value="">— Elegir bombero —</option>
+                        {% for b in bomberos %}
+                        <option value="{{ b.id_bombero }}"
+                            {% if valores.personal_id == b.id_bombero %}selected{% endif %}
+                            data-legajo="{{ b.legajo }}"
+                            data-grado="{{ b.cargo }}"
+                            data-casillero="{{ b.casillero or '' }}">
+                            {{ b.apellido }}, {{ b.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Legajo Nº</label>
+                    <input type="text" id="legajo" class="form-control" readonly placeholder="—">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Nombre y Apellido</label>
+                    <input type="text" id="nombre_apellido" class="form-control" readonly placeholder="—">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Grado / Jerarquía</label>
+                    <input type="text" id="grado" class="form-control" readonly placeholder="—">
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Año *</label>
+                    <input type="number" name="anio" class="form-control" min="1900" max="2100"
+                           value="{{ valores.anio }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Fecha de control *</label>
+                    <input type="date" name="fecha_control" class="form-control"
+                           value="{{ valores.fecha_control }}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Casillero Nº</label>
+                    <input type="text" name="casillero_nro" id="casillero_nro" class="form-control"
+                           value="{{ valores.casillero_nro }}" placeholder="Ej. 12">
+                </div>
+                <div class="col-md-5 d-flex align-items-center">
+                    <button type="button" class="btn btn-outline-primary text-nowrap" onclick="precargar()" id="btnPrecargar">
+                        <i class="bi bi-download"></i> Precargar desde inventario
+                    </button>
+                    <span class="form-text ms-2 mb-0">
+                        Completa las filas con los elementos asignados a este bombero.
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ÍTEMS (36 filas) ================= -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-list-check"></i> Ítems de la planilla</span>
+            <span class="small">Marcá <strong>PROPIO</strong> o <strong>DEL CUARTEL</strong> según corresponda</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0" id="tablaItems">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:35px">#</th>
+                            <th>Descripción</th>
+                            <th style="width:150px">Control N°</th>
+                            <th style="width:100px">Talles</th>
+                            <th>Observaciones</th>
+                            <th style="width:70px" class="text-center">Propio</th>
+                            <th style="width:90px" class="text-center">Del cuartel</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr data-tipo="{{ item.tipo_id }}">
+                            <td class="text-muted">{{ loop.index }}</td>
+                            <td class="fw-semibold">{{ item.descripcion }}</td>
+                            <td>
+                                <input type="text" name="control_nro_{{ item.tipo_id }}"
+                                       class="form-control form-control-sm" placeholder="Código"
+                                       value="{{ item.control_nro }}">
+                            </td>
+                            <td>
+                                <input type="text" name="talle_{{ item.tipo_id }}"
+                                       class="form-control form-control-sm" placeholder="Talle"
+                                       value="{{ item.talla }}">
+                            </td>
+                            <td>
+                                <input type="text" name="obs_{{ item.tipo_id }}"
+                                       class="form-control form-control-sm"
+                                       value="{{ item.observaciones }}">
+                            </td>
+                            <td class="text-center">
+                                <input type="hidden" name="propio_{{ item.tipo_id }}" value="0">
+                                <input type="checkbox" name="propio_{{ item.tipo_id }}" value="1"
+                                       class="form-check-input"
+                                       {% if item.propio %}checked{% endif %}>
+                            </td>
+                            <td class="text-center">
+                                <input type="hidden" name="del_cuartel_{{ item.tipo_id }}" value="0">
+                                <input type="checkbox" name="del_cuartel_{{ item.tipo_id }}" value="1"
+                                       class="form-check-input"
+                                       {% if item.del_cuartel %}checked{% endif %}>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= PIE ================= -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-dark text-white">
+            <i class="bi bi-chat-left-text"></i> Observaciones y firmas
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label class="form-label">Observaciones generales</label>
+                    <textarea name="observaciones_generales" class="form-control" rows="3"
+                              placeholder="Comentarios generales del control de ropería...">{{ valores.observaciones_generales }}</textarea>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Aclaración — firma en conformidad</label>
+                    <input type="text" name="aclaracion_conformidad" class="form-control"
+                           value="{{ valores.aclaracion_conformidad }}"
+                           placeholder="Apellido y nombre del bombero">
+                    <div class="form-text">
+                        <i class="bi bi-pen"></i> Encargado que firma: <strong>{{ current_user.username }}</strong>
+                        (se imprime en la planilla; las firmas se firman en papel).
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between mb-4">
+        <a href="{{ url_for('planillas.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-x-circle"></i> Cancelar
+        </a>
+        <div>
+            {% if planilla %}
+            <a href="{{ url_for('planillas.imprimir', planilla_id=planilla.id) }}"
+               class="btn btn-outline-success me-2">
+                <i class="bi bi-printer"></i> Imprimir
+            </a>
+            {% endif %}
+            <button type="submit" class="btn btn-success btn-lg">
+                <i class="bi bi-check2-circle"></i> {{ 'Guardar cambios' if planilla else 'Crear planilla' }}
+            </button>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Datos de los bomberos para auto-completar la cabecera
+    const bomberosData = {};
+    document.querySelectorAll('#personal_id option[data-legajo]').forEach(opt => {
+        bomberosData[opt.value] = {
+            legajo: opt.dataset.legajo,
+            grado: opt.dataset.grado,
+            casillero: opt.dataset.casillero,
+            nombre: opt.textContent.trim(),
+        };
+    });
+
+    function alElegirBombero() {
+        const sel = document.getElementById('personal_id');
+        const datos = bomberosData[sel.value];
+        if (!datos) {
+            document.getElementById('legajo').value = '';
+            document.getElementById('nombre_apellido').value = '';
+            document.getElementById('grado').value = '';
+            return;
+        }
+        document.getElementById('legajo').value = datos.legajo || '';
+        document.getElementById('nombre_apellido').value = datos.nombre || '';
+        document.getElementById('grado').value = datos.grado || '';
+        document.getElementById('casillero_nro').value = datos.casillero || '';
+    }
+
+    // Precarga desde asignaciones vigentes (API JSON, sin recargar la página)
+    async function precargar() {
+        const sel = document.getElementById('personal_id');
+        if (!sel.value) {
+            alert('Elegí primero un bombero.');
+            sel.focus();
+            return;
+        }
+        const btn = document.getElementById('btnPrecargar');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Cargando...';
+        try {
+            const r = await fetch(`{{ url_for('planillas.api_asignaciones') }}?bombero_id=${sel.value}`);
+            const datos = await r.json();
+            if (!r.ok) throw new Error(datos.error || 'Error del servidor');
+            if (!datos.length) {
+                alert('Este bombero no tiene elementos asignados en este momento.');
+                return;
+            }
+            let llenadas = 0;
+            datos.forEach(d => {
+                const tr = document.querySelector(`tr[data-tipo="${d.tipo_id}"]`);
+                if (!tr) return;
+                const control = tr.querySelector(`input[name="control_nro_${d.tipo_id}"]`);
+                const talle = tr.querySelector(`input[name="talle_${d.tipo_id}"]`);
+                const chk = tr.querySelector(`input[type="checkbox"][name="del_cuartel_${d.tipo_id}"]`);
+                if (control && !control.value.trim()) {
+                    control.value = d.control_nro;
+                    llenadas++;
+                }
+                if (talle && !talle.value.trim() && d.talle) talle.value = d.talle;
+                if (chk) chk.checked = true;
+            });
+            alert(llenadas
+                ? `Se completaron ${llenadas} fila(s) con los elementos asignados.\nRevisá el resto de los datos.`
+                : 'Las filas ya tenían datos; no se sobrescribió nada.');
+        } catch (e) {
+            alert('No se pudo precargar: ' + e.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-download"></i> Precargar desde inventario';
+        }
+    }
+
+    // Enter dentro de la tabla pasa a la siguiente celda (no envía el formulario)
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && e.target.matches('#tablaItems input[type="text"]')) {
+            e.preventDefault();
+            const inputs = Array.from(document.querySelectorAll('#tablaItems input[type="text"]'));
+            const idx = inputs.indexOf(e.target);
+            if (idx > -1 && idx + 1 < inputs.length) inputs[idx + 1].focus();
+        }
+    });
+
+    // Rellenar cabecera al cargar (si ya hay bombero seleccionado)
+    alElegirBombero();
+</script>
+{% endblock %}

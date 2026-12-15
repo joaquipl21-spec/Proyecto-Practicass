@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Revisar Carga Masiva{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-clipboard-check"></i> Revisar antes de guardar</h2>
+    <a href="{{ url_for('roperia.carga_masiva') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver a cargar
+    </a>
+</div>
+
+<!-- Resumen -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-bg-success shadow-sm">
+            <div class="card-body text-center">
+                <div class="fs-2 fw-bold">{{ validas|length }}</div>
+                <div>Elementos listos para dar de alta</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-bg-danger shadow-sm">
+            <div class="card-body text-center">
+                <div class="fs-2 fw-bold">{{ errores|length }}</div>
+                <div>Filas con error (no se guardarán)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-bg-secondary shadow-sm">
+            <div class="card-body text-center">
+                <div class="fs-2 fw-bold">{{ validas|length + errores|length }}</div>
+                <div>Filas leídas en total</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if errores %}
+<!-- Errores -->
+<div class="card shadow-sm border-danger mb-4">
+    <div class="card-header bg-danger text-white">
+        <i class="bi bi-exclamation-triangle"></i> Filas con error — revisalas y volvé a cargar
+    </div>
+    <div class="card-body">
+        <table class="table table-sm table-striped align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width:80px">Fila</th>
+                    <th style="width:140px">Código</th>
+                    <th>Problema</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in errores %}
+                <tr>
+                    <td>{{ e.fila }}</td>
+                    <td><code>{{ e.codigo }}</code></td>
+                    <td class="text-danger">{{ e.mensaje }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% if validas %}
+<!-- Elementos válidos -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-success text-white">
+        <i class="bi bi-check-circle"></i> Elementos que se darán de alta
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-striped align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:60px">Fila</th>
+                        <th>Código</th>
+                        <th>Tipo</th>
+                        <th>Talla</th>
+                        <th>Fabricación</th>
+                        <th>Garantía</th>
+                        <th>Estado inicial</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in validas %}
+                    <tr>
+                        <td class="text-muted">{{ v.fila }}</td>
+                        <td><code>{{ v.codigo }}</code></td>
+                        <td>{{ v.tipo_nombre }}</td>
+                        <td>{{ v.talla }}</td>
+                        <td class="small">{{ v.fabricacion.strftime('%d/%m/%Y') if v.fabricacion else '—' }}</td>
+                        <td class="small">{{ v.garantia.strftime('%d/%m/%Y') if v.garantia else '—' }}</td>
+                        <td><span class="badge bg-success">DISPONIBLE</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Formulario de confirmación -->
+<form method="POST">
+    <input type="hidden" name="modo" value="confirmar">
+    {% for v in validas %}
+    <input type="hidden" name="filas[{{ loop.index0 }}][fila]" value="{{ v.fila }}">
+    <input type="hidden" name="filas[{{ loop.index0 }}][codigo]" value="{{ v.codigo }}">
+    <input type="hidden" name="filas[{{ loop.index0 }}][talla]" value="{{ v.talla }}">
+    <input type="hidden" name="filas[{{ loop.index0 }}][tipo_id]" value="{{ v.tipo_id }}">
+    <input type="hidden" name="filas[{{ loop.index0 }}][tipo_nombre]" value="{{ v.tipo_nombre }}">
+    <input type="hidden" name="filas[{{ loop.index0 }}][fabricacion]" value="{{ v.fabricacion.isoformat() if v.fabricacion else '' }}">
+    <input type="hidden" name="filas[{{ loop.index0 }}][garantia]" value="{{ v.garantia.isoformat() if v.garantia else '' }}">
+    {% endfor %}
+
+    <div class="d-flex justify-content-between">
+        <a href="{{ url_for('roperia.carga_masiva') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-x-circle"></i> Cancelar
+        </a>
+        <button type="submit" class="btn btn-success btn-lg">
+            <i class="bi bi-check2-circle"></i> Confirmar alta de {{ validas|length }} elemento(s)
+        </button>
+    </div>
+</form>
+{% elif not errores %}
+<div class="alert alert-warning">No hay elementos para guardar.</div>
+{% endif %}
+{% endblock %}

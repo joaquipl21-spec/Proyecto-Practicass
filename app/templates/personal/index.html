@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Personal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-people"></i> Personal {% if ver_inactivos %}— Inactivos{% else %}Activo{% endif %}</h2>
+    {% if current_user.es_encargado %}
+        <a href="{{ url_for('personal.agregar') }}" class="btn btn-danger"><i class="bi bi-person-plus"></i> Nuevo Bombero</a>
+    {% endif %}
+</div>
+
+{% if current_user.es_encargado %}
+<div class="mb-3">
+    <a href="{{ url_for('personal.index') }}" class="btn btn-sm {% if not ver_inactivos %}btn-danger{% else %}btn-outline-danger{% endif %}">
+        <i class="bi bi-person-check"></i> Activos
+    </a>
+    <a href="{{ url_for('personal.index', inactivos=1) }}" class="btn btn-sm {% if ver_inactivos %}btn-danger{% else %}btn-outline-danger{% endif %}">
+        <i class="bi bi-person-x"></i> Inactivos ({{ inactivos }})
+    </a>
+</div>
+{% endif %}
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Legajo</th>
+                        <th>Nombre</th>
+                        <th>Apellido</th>
+                        <th>Cargo</th>
+                        {% if current_user.es_encargado %}<th>Acceso al sistema</th>{% endif %}
+                        {% if current_user.es_encargado %}<th>Acciones</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bombero in bomberos %}
+                    {% set usu = accesos.get(bombero.id_bombero) %}
+                    <tr class="{% if not bombero.activo %}table-secondary{% endif %}">
+                        <td>{{ bombero.legajo }}</td>
+                        <td>{{ bombero.nombre }}</td>
+                        <td>{{ bombero.apellido }}</td>
+                        <td><span class="badge bg-secondary">{{ bombero.cargo }}</span></td>
+                        {% if current_user.es_encargado %}
+                        <td>
+                            {% if usu %}
+                                {% if usu.activo %}
+                                <span class="badge bg-success">@{{ usu.username }}</span>
+                                {% else %}
+                                <span class="badge bg-secondary">@{{ usu.username }} (bloqueado)</span>
+                                {% endif %}
+                                <a href="{{ url_for('personal.acceso', bombero_id=bombero.id_bombero) }}"
+                                   class="btn btn-sm btn-outline-primary ms-1" title="Editar acceso">
+                                    <i class="bi bi-key"></i> Editar
+                                </a>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Sin acceso</span>
+                                <a href="{{ url_for('personal.acceso', bombero_id=bombero.id_bombero) }}"
+                                   class="btn btn-sm btn-outline-primary ms-1" title="Crear acceso">
+                                    <i class="bi bi-key"></i> Crear
+                                </a>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if bombero.activo %}
+                            <form method="POST" action="{{ url_for('personal.desactivar', bombero_id=bombero.id_bombero) }}" onsubmit="return confirm('¿Desactivar a este bombero? Se bloqueará su acceso al sistema.');" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Desactivar</button>
+                            </form>
+                            {% else %}
+                            <form method="POST" action="{{ url_for('personal.reactivar', bombero_id=bombero.id_bombero) }}" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise"></i> Reactivar</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="{% if current_user.es_encargado %}6{% else %}4{% endif %}" class="text-center text-muted">
+                            {% if ver_inactivos %}No hay bomberos inactivos.{% else %}No hay bomberos registrados.{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

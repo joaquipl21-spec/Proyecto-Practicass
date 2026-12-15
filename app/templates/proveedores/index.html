@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Proveedores{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-truck"></i> Proveedores</h2>
+    <a href="{{ url_for('proveedores.agregar') }}" class="btn btn-danger">
+        <i class="bi bi-plus-lg"></i> Nuevo Proveedor
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% if proveedores %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Teléfono</th>
+                        <th>Email</th>
+                        <th>Dirección</th>
+                        <th class="text-center">Elementos</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in proveedores %}
+                    <tr class="{% if not p.activo %}text-muted{% endif %}">
+                        <td><strong>{{ p.nombre }}</strong></td>
+                        <td>{{ p.telefono or '—' }}</td>
+                        <td>{{ p.email or '—' }}</td>
+                        <td>{{ p.direccion or '—' }}</td>
+                        <td class="text-center">
+                            <span class="badge bg-secondary">{{ p.cantidad_prendas }}</span>
+                        </td>
+                        <td>
+                            {% if p.activo %}
+                            <span class="badge bg-success">ACTIVO</span>
+                            {% else %}
+                            <span class="badge bg-dark">BAJA</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ url_for('proveedores.editar', proveedor_id=p.id) }}"
+                               class="btn btn-sm btn-outline-primary" title="Editar">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form method="POST"
+                                  action="{{ url_for('proveedores.borrar', proveedor_id=p.id) }}"
+                                  class="d-inline"
+                                  onsubmit="return confirm('¿Eliminar el proveedor {{ p.nombre|escape }}?{% if p.cantidad_prendas %} Tiene elementos asociados y se dará de baja en su lugar.{% endif %}');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Borrar">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+            <i class="bi bi-truck" style="font-size:2rem"></i>
+            <p class="mt-2">Todavía no hay proveedores cargados.</p>
+            <a href="{{ url_for('proveedores.agregar') }}" class="btn btn-danger btn-sm">
+                <i class="bi bi-plus-lg"></i> Agregar el primero
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="form-text mt-3">
+    <i class="bi bi-info-circle"></i>
+    Los proveedores se asignan al dar de alta un elemento (opcional).
+    Si un proveedor tiene elementos asociados, al borrarlo se da de baja para no perder el vínculo.
+</div>
+{% endblock %}
