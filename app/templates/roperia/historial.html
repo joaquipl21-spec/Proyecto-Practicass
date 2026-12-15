@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Novedades{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-journal-text"></i> Novedades de la ropa</h2>
+    <a href="{{ url_for('panel.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-speedometer2"></i> Volver al panel
+    </a>
+</div>
+
+<div class="alert alert-light border small">
+    Historial de todos los cambios de estado, envíos y comentarios de los elementos,
+    del más reciente al más viejo. Se muestran las últimas <strong>{{ total }}</strong> entradas
+    {% if q %} que coinciden con "<strong>{{ q }}</strong>"{% endif %}.
+    También podés dejar novedades desde el detalle de cada elemento.
+</div>
+
+<form method="GET" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input type="text" name="q" class="form-control" value="{{ q }}"
+               placeholder="Buscar por código (ej: CAS-001) o texto del mensaje">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-dark"><i class="bi bi-search"></i> Buscar</button>
+        {% if q %}
+        <a href="{{ url_for('roperia.historial') }}" class="btn btn-outline-secondary">Limpiar</a>
+        {% endif %}
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:150px">Fecha</th>
+                        <th style="width:120px">Elemento</th>
+                        <th style="width:210px">Cambio</th>
+                        <th>Mensaje</th>
+                        <th style="width:130px">Usuario</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in entradas %}
+                    <tr>
+                        <td class="small">{{ e.fecha_cambio.strftime('%d/%m/%Y %H:%M') if e.fecha_cambio else '—' }}</td>
+                        <td>
+                            <a href="{{ url_for('roperia.detalle', prenda_id=e.prenda_id) }}">
+                                <strong>{{ e.prenda.codigo }}</strong>
+                            </a>
+                        </td>
+                        <td class="small">
+                            {% if e.estado_anterior and e.estado_anterior != e.estado_nuevo %}
+                            {{ e.estado_anterior.replace('_', ' ') }} → <strong>{{ e.estado_nuevo.replace('_', ' ') }}</strong>
+                            {% else %}
+                            <strong>{{ e.estado_nuevo.replace('_', ' ') }}</strong>
+                            <span class="text-muted">(sin cambio)</span>
+                            {% endif %}
+                        </td>
+                        <td class="small">{{ e.observacion or '—' }}</td>
+                        <td class="small text-muted">{{ e.usuario or '—' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">
+                            No hay novedades{% if q %} para "{{ q }}"{% endif %}.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if total >= 200 %}
+        <div class="form-text mt-2">Se muestran solo las últimas 200 entradas; usá el filtro para acotar.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

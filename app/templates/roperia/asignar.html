@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block title %}Asignar Elementos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-person-check"></i> Asignar Elementos</h2>
+    <a href="{{ url_for('roperia.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver al inventario
+    </a>
+</div>
+
+<!-- Paso 1: elegir bombero -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white">
+        <i class="bi bi-person"></i> 1) Elegí el bombero
+    </div>
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-7">
+                <label class="form-label">Bombero</label>
+                <select id="bomberoSel" class="form-select">
+                    <option value="">Seleccionar bombero...</option>
+                    {% for bombero in bomberos %}
+                    <option value="{{ bombero.id_bombero }}">
+                        {{ bombero.apellido }}, {{ bombero.nombre }} ({{ bombero.legajo }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5">
+                <div class="form-text">
+                    Se pueden asignar solo los elementos <strong>DISPONIBLES</strong>;
+                    el resto se muestra como referencia (apagado).
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Paso 2: elegir elementos -->
+<form method="POST" id="formAsignar">
+    <input type="hidden" name="bombero_id" id="bomberoId" value="">
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-list-check"></i> 2) Seleccioná los elementos a asignar</span>
+            <span>
+                <span class="badge bg-light text-dark me-2" id="contador">0 seleccionados</span>
+                <button type="button" class="btn btn-sm btn-outline-light me-1" onclick="seleccionarTodos(true)">
+                    Todos
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-light" onclick="seleccionarTodos(false)">
+                    Ninguno
+                </button>
+            </span>
+        </div>
+        <div class="card-body">
+            <!-- Filtros -->
+            <div class="row g-2 mb-3">
+                <div class="col-md-4">
+                    <input type="text" id="filtroTexto" class="form-control form-control-sm"
+                           placeholder="Filtrar por tipo o código...">
+                </div>
+                <div class="col-md-3">
+                    <select id="filtroEstado" class="form-select form-select-sm" title="Filtrar por estado">
+                        <option value="DISPONIBLE" selected>Solo DISPONIBLES</option>
+                        <option value="">Todos los estados</option>
+                        {% for e in estados if e != 'DISPONIBLE' %}
+                        <option value="{{ e }}">{{ e.replace('_', ' ') }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select id="filtroTalla" class="form-select form-select-sm" title="Filtrar por talla">
+                        <option value="">Todas las tallas</option>
+                        {% for t in tallas %}
+                        <option value="{{ t }}">{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm w-100"
+                            onclick="limpiarFiltros()">Limpiar</button>
+                </div>
+            </div>
+
+            <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+                <table class="table table-sm table-hover align-middle mb-0" id="tablaElementos">
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th style="width:40px">
+                                <input type="checkbox" class="form-check-input" id="chkTodos"
+                                       onclick="seleccionarTodos(this.checked)">
+                            </th>
+                            <th>Código</th>
+                            <th>Tipo</th>
+                            <th>Talla</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for prenda in prendas %}
+                        <tr data-buscar="{{ (prenda.tipo.nombre ~ ' ' ~ prenda.codigo)|lower }}"
+                            data-estado="{{ prenda.estado }}"
+                            data-talla="{{ (prenda.talla or '')|trim }}">
+                            <td>
+                                <input type="checkbox" class="form-check-input chk-elemento"
+                                       name="prenda_ids" value="{{ prenda.id }}"
+                                       {% if prenda.estado != 'DISPONIBLE' %}disabled
+                                       title="Solo se asignan elementos DISPONIBLES"{% endif %}>
+                            </td>
+                            <td><strong>{{ prenda.codigo }}</strong></td>
+                            <td>{{ prenda.tipo.nombre }}</td>
+                            <td>{{ prenda.talla or '—' }}</td>
+                            <td>
+                                <span class="badge
+                                    {% if prenda.estado == 'DISPONIBLE' %}bg-success
+                                    {% elif prenda.estado == 'RESERVA' %}bg-info
+                                    {% elif prenda.estado == 'DAÑADA' %}bg-warning text-dark
+                                    {% elif prenda.estado == 'EN_REPARACION' %}bg-secondary
+                                    {% elif prenda.estado == 'EN_PROCESO' %}bg-primary
+                                    {% elif prenda.estado == 'EN_GARANTIA' %}badge-purple
+                                    {% else %}bg-dark{% endif %}">
+                                    {{ prenda.estado.replace('_', ' ') }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">
+                                No hay elementos sin asignar.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        <tr id="filaSinResultados" style="display:none;">
+                            <td colspan="5" class="text-center text-muted">
+                                Ningún elemento coincide con los filtros.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-end mt-3">
+                <button type="submit" class="btn btn-primary btn-lg" id="btnAsignar" disabled>
+                    <i class="bi bi-person-check"></i> Asignar seleccionados
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const bomberoSel = document.getElementById('bomberoSel');
+    const bomberoId = document.getElementById('bomberoId');
+    const btnAsignar = document.getElementById('btnAsignar');
+    const contador = document.getElementById('contador');
+
+    function bomberoElegido() {
+        return bomberoSel.value !== '';
+    }
+
+    function actualizarBotones() {
+        const ok = bomberoElegido();
+        btnAsignar.disabled = !ok;
+        bomberoId.value = ok ? bomberoSel.value : '';
+        const n = document.querySelectorAll('.chk-elemento:checked').length;
+        contador.textContent = n + ' seleccionado' + (n === 1 ? '' : 's');
+    }
+
+    bomberoSel.addEventListener('change', actualizarBotones);
+    document.querySelectorAll('.chk-elemento').forEach(chk => {
+        chk.addEventListener('change', actualizarBotones);
+    });
+
+    function seleccionarTodos(estado) {
+        document.querySelectorAll('.chk-elemento').forEach(chk => {
+            const fila = chk.closest('tr');
+            // solo las visibles y las que se pueden asignar
+            if (fila.offsetParent !== null && !chk.disabled) chk.checked = estado;
+        });
+        const chkTodos = document.getElementById('chkTodos');
+        if (chkTodos) chkTodos.checked = estado;
+        actualizarBotones();
+    }
+
+    // ---- Filtros: texto / estado / talla ----
+    const filtroTexto = document.getElementById('filtroTexto');
+    const filtroEstado = document.getElementById('filtroEstado');
+    const filtroTalla = document.getElementById('filtroTalla');
+    const filaSinResultados = document.getElementById('filaSinResultados');
+
+    function aplicarFiltro() {
+        const texto = (filtroTexto.value || '').toLowerCase().trim();
+        const estado = filtroEstado.value;
+        const talla = filtroTalla.value;
+        let visibles = 0;
+
+        document.querySelectorAll('#tablaElementos tbody tr[data-estado]').forEach(tr => {
+            const okTexto = !texto || (tr.dataset.buscar || '').includes(texto);
+            const okEstado = !estado || tr.dataset.estado === estado;
+            const okTalla = !talla || tr.dataset.talla === talla;
+            const visible = okTexto && okEstado && okTalla;
+            tr.style.display = visible ? '' : 'none';
+            if (visible) visibles++;
+        });
+
+        if (filaSinResultados) {
+            filaSinResultados.style.display = visibles ? 'none' : '';
+        }
+    }
+
+    function limpiarFiltros() {
+        filtroTexto.value = '';
+        filtroEstado.value = 'DISPONIBLE';
+        filtroTalla.value = '';
+        aplicarFiltro();
+    }
+
+    filtroTexto.addEventListener('input', aplicarFiltro);
+    filtroEstado.addEventListener('change', aplicarFiltro);
+    filtroTalla.addEventListener('change', aplicarFiltro);
+
+    document.getElementById('formAsignar').addEventListener('submit', function (e) {
+        if (!bomberoElegido()) {
+            e.preventDefault();
+            alert('Elegí primero el bombero.');
+            return;
+        }
+        const n = document.querySelectorAll('.chk-elemento:checked').length;
+        if (n === 0) {
+            e.preventDefault();
+            alert('Seleccioná al menos un elemento.');
+        }
+    });
+
+    aplicarFiltro();
+    actualizarBotones();
+</script>
+{% endblock %}

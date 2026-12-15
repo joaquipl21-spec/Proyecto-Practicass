@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Etiquetas{% endblock %}
+
+{% block content %}
+<style>
+    #grilla {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 12px;
+    }
+    .etiqueta {
+        border: 2px solid #212529;
+        border-radius: 8px;
+        padding: 14px 10px;
+        text-align: center;
+        background: #fff;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+    .etiqueta .et-codigo {
+        font-size: 1.7rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        line-height: 1.1;
+    }
+    .etiqueta .et-tipo {
+        font-size: 0.95rem;
+        margin-top: 4px;
+    }
+    .etiqueta .et-talla {
+        font-size: 0.85rem;
+        color: #495057;
+        margin-top: 2px;
+    }
+    @media print {
+        .no-print { display: none !important; }
+        body { background: #fff !important; }
+        .container { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+        #grilla { grid-template-columns: repeat(3, 1fr); gap: 8mm; }
+        .etiqueta { border-width: 3px; padding: 10px; }
+    }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <h2><i class="bi bi-tags"></i> Etiquetas</h2>
+    <a href="{{ url_for('roperia.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver al inventario
+    </a>
+</div>
+
+<!-- Filtros -->
+<div class="card shadow-sm mb-3 no-print">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small">Buscar por código</label>
+                <input type="text" name="q" class="form-control" placeholder="Ej: CAS-"
+                       value="{{ filtros.q }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Tipo</label>
+                <select name="tipo_id" class="form-select">
+                    <option value="">Todos</option>
+                    {% for tipo in tipos %}
+                    <option value="{{ tipo.id }}" {% if filtros.tipo_id == tipo.id %}selected{% endif %}>
+                        {{ tipo.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Estado</label>
+                <select name="estado" class="form-select">
+                    <option value="">Todos</option>
+                    {% for e in estados %}
+                    <option value="{{ e }}" {% if filtros.estado == e %}selected{% endif %}>
+                        {{ e.replace('_', ' ') }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Asignado</label>
+                <select name="asignado" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="si" {% if filtros.asignado == 'si' %}selected{% endif %}>Sí</option>
+                    <option value="no" {% if filtros.asignado == 'no' %}selected{% endif %}>No</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel"></i> Filtrar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Selección e impresión -->
+<div class="card shadow-sm mb-3 no-print">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+        <span>
+            <i class="bi bi-check2-square"></i>
+            <span id="contador">{{ ids_seleccionados|length }}</span> de {{ prendas|length }} seleccionado(s)
+        </span>
+        <span>
+            <button type="button" class="btn btn-sm btn-outline-light me-2" onclick="marcarTodos(true)">Todos</button>
+            <button type="button" class="btn btn-sm btn-outline-light me-2" onclick="marcarTodos(false)">Ninguno</button>
+            <button type="button" class="btn btn-sm btn-warning" onclick="window.print()">
+                <i class="bi bi-printer"></i> Imprimir seleccionados
+            </button>
+        </span>
+    </div>
+    <div class="card-body" style="max-height: 320px; overflow-y: auto;">
+        {% if prendas %}
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:40px">
+                            <input type="checkbox" class="form-check-input" id="chkTodos"
+                                   onclick="marcarTodos(this.checked)">
+                        </th>
+                        <th>Código</th>
+                        <th>Tipo</th>
+                        <th>Talla</th>
+                        <th>Estado</th>
+                        <th>Asignada a</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in prendas %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" class="form-check-input chk-etiqueta"
+                                   value="{{ p.id }}" {% if p.id in ids_seleccionados %}checked{% endif %}
+                                   onchange="actualizar()">
+                        </td>
+                        <td><strong>{{ p.codigo }}</strong></td>
+                        <td>{{ p.tipo.nombre }}</td>
+                        <td>{{ p.talla }}</td>
+                        <td class="small">{{ p.estado.replace('_', ' ') }}</td>
+                        <td class="small">
+                            {{ (p.asignacion_vigente.bombero.apellido ~ ', ' ~ p.asignacion_vigente.bombero.nombre)
+                               if p.asignacion_vigente else '—' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0 text-center">No hay elementos con esos filtros.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Vista previa de etiquetas (lo único que se imprime) -->
+<h5 class="no-print mb-2">Vista previa</h5>
+<div id="grilla">
+    {% for p in prendas %}
+    <div class="etiqueta" data-id="{{ p.id }}" {% if p.id not in ids_seleccionados %}style="display:none"{% endif %}>
+        <div class="et-codigo">{{ p.codigo }}</div>
+        <div class="et-tipo">{{ p.tipo.nombre }}</div>
+        <div class="et-talla">Talla {{ p.talla }}</div>
+    </div>
+    {% else %}
+    <div class="text-muted no-print">Sin elementos para mostrar.</div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function actualizar() {
+        const checks = document.querySelectorAll('.chk-etiqueta');
+        let n = 0;
+        checks.forEach(chk => {
+            const etiqueta = document.querySelector(`.etiqueta[data-id="${chk.value}"]`);
+            if (etiqueta) etiqueta.style.display = chk.checked ? '' : 'none';
+            if (chk.checked) n++;
+        });
+        document.getElementById('contador').textContent = n;
+        const todos = document.getElementById('chkTodos');
+        if (todos) todos.checked = n > 0 && n === checks.length;
+    }
+
+    function marcarTodos(estado) {
+        document.querySelectorAll('.chk-etiqueta').forEach(c => c.checked = estado);
+        actualizar();
+    }
+
+    document.querySelectorAll('.chk-etiqueta').forEach(chk => {
+        chk.addEventListener('change', actualizar);
+    });
+    actualizar();
+</script>
+{% endblock %}

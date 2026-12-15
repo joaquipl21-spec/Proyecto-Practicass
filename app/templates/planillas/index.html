@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Planillas de Ropa{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-clipboard-data"></i> Planillas de Ropa</h2>
+    <a href="{{ url_for('planillas.nueva') }}" class="btn btn-danger">
+        <i class="bi bi-plus-lg"></i> Nueva Planilla
+    </a>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label">Bombero</label>
+                <select name="bombero" class="form-select" onchange="this.form.submit()">
+                    <option value="">Todos los bomberos</option>
+                    {% for b in bomberos %}
+                    <option value="{{ b.id_bombero }}" {% if filtro_bombero == b.id_bombero %}selected{% endif %}>
+                        {{ b.apellido }}, {{ b.nombre }} ({{ b.legajo }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Año</label>
+                <select name="anio" class="form-select" onchange="this.form.submit()">
+                    <option value="">Todos los años</option>
+                    {% for a in anios %}
+                    <option value="{{ a }}" {% if filtro_anio == a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-funnel"></i> Filtrar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% if planillas %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Bombero</th>
+                        <th>Legajo</th>
+                        <th>Año</th>
+                        <th>Casillero</th>
+                        <th>Fecha de control</th>
+                        <th>Creada por</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in planillas %}
+                    <tr>
+                        <td>{{ p.personal.apellido }}, {{ p.personal.nombre }}</td>
+                        <td><code>{{ p.personal.legajo }}</code></td>
+                        <td>{{ p.anio }}</td>
+                        <td>{{ p.casillero_nro or '—' }}</td>
+                        <td>{{ p.fecha_control.strftime('%d/%m/%Y') }}</td>
+                        <td class="text-muted small">{{ p.creado_por or '—' }}</td>
+                        <td class="text-end">
+                            <a href="{{ url_for('planillas.editar', planilla_id=p.id) }}"
+                               class="btn btn-sm btn-outline-primary" title="Editar">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{{ url_for('planillas.imprimir', planilla_id=p.id) }}"
+                               class="btn btn-sm btn-outline-success" title="Imprimir">
+                                <i class="bi bi-printer"></i>
+                            </a>
+                            <a href="{{ url_for('planillas.imagenes', planilla_id=p.id) }}"
+                               class="btn btn-sm btn-outline-secondary"
+                               title="Imágenes ({{ p.imagenes|length }})">
+                                <i class="bi bi-camera"></i>{% if p.imagenes %} <span class="badge bg-secondary">{{ p.imagenes|length }}</span>{% endif %}
+                            </a>
+                            <form method="POST" action="{{ url_for('planillas.borrar', planilla_id=p.id) }}"
+                                  class="d-inline"
+                                  onsubmit="return confirm('¿Eliminar la planilla de {{ p.nombre_bombero|escape }} ({{ p.anio }})?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Borrar">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+            <i class="bi bi-clipboard-x" style="font-size:2rem"></i>
+            <p class="mt-2">No hay planillas cargadas{% if filtro_bombero or filtro_anio %} con esos filtros{% endif %}.</p>
+            <a href="{{ url_for('planillas.nueva') }}" class="btn btn-danger btn-sm">
+                <i class="bi bi-plus-lg"></i> Crear la primera planilla
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

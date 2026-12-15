@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Panel de Alertas{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+    <h2 class="mb-0"><i class="bi bi-speedometer2"></i> Panel de alertas</h2>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('panel.respaldos') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-database-down"></i> Respaldos
+        </a>
+        <a href="{{ url_for('roperia.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-box-seam"></i> Inventario
+        </a>
+    </div>
+</div>
+
+<!-- Resumen en una línea -->
+<p class="text-muted mb-4">
+    <strong>{{ resumen.total }}</strong> elementos en inventario
+    &middot; <strong>{{ resumen.danados }}</strong> dañados
+    &middot; <strong>{{ resumen.vencidos }}</strong> vencidos
+    &middot; <strong>{{ resumen.por_vencer }}</strong> por vencer
+    &middot; <strong>{{ resumen.reportes }}</strong> reportes abiertos
+    &middot; <strong>{{ resumen.bomberos_sin }}</strong> bomberos sin elementos
+</p>
+
+<style>
+    .tono-peligro { color: #b02a37; }
+    .tono-atencion { color: #664d03; }
+    .tono-info { color: #0d6efd; }
+</style>
+
+<!-- ============================================================
+     REQUIERE ATENCIÓN
+============================================================ -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-exclamation-circle"></i> <strong>Requiere atención</strong></span>
+        {% if filas_accion %}
+        <span class="badge bg-danger">{{ filas_accion|length }}</span>
+        {% else %}
+        <span class="badge bg-success">Todo en orden</span>
+        {% endif %}
+    </div>
+    {% if filas_accion %}
+    <ul class="list-group list-group-flush">
+        {% for fila in filas_accion %}
+        <li class="list-group-item d-flex align-items-center gap-3 py-3">
+            <i class="bi {{ fila.icono }} fs-4 tono-{{ fila.tono }}"></i>
+            <div class="flex-grow-1">
+                <div class="fw-semibold">{{ fila.titulo }}</div>
+                {% if fila.detalle %}
+                <div class="small text-muted">{{ fila.detalle }}</div>
+                {% endif %}
+            </div>
+            <a href="{{ fila.url }}" class="btn btn-sm btn-outline-dark text-nowrap">
+                {{ fila.accion }}
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="card-body py-4 text-center">
+        <div class="fs-5 mb-1">✅ Todo en orden</div>
+        <div class="text-muted">No hay nada que atender hoy.</div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ============================================================
+     INFORMACIÓN
+============================================================ -->
+<h5 class="text-muted mb-3"><i class="bi bi-info-circle"></i> Información</h5>
+
+<div class="row">
+    <!-- Últimas novedades -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-journal-text"></i> Últimas novedades</span>
+                <a href="{{ url_for('roperia.historial') }}" class="btn btn-sm btn-outline-secondary">Ver todo</a>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    {% for n in ultimas_novedades %}
+                    <li class="mb-2">
+                        <span class="text-muted small">{{ n.fecha_cambio.strftime('%d/%m/%Y %H:%M') if n.fecha_cambio else '—' }}</span>
+                        <a href="{{ url_for('roperia.detalle', prenda_id=n.prenda_id) }}"><strong>{{ n.prenda.codigo }}</strong></a>
+                        {% if n.estado_anterior and n.estado_anterior != n.estado_nuevo %}
+                        <span class="small">{{ n.estado_anterior.replace('_',' ') }} → {{ n.estado_nuevo.replace('_',' ') }}</span>
+                        {% else %}
+                        <span class="small">{{ n.estado_nuevo.replace('_',' ') }} (sin cambio)</span>
+                        {% endif %}
+                        {% if n.observacion %}<span class="small">— {{ n.observacion }}</span>{% endif %}
+                        <span class="text-muted small">· {{ n.usuario or 'sistema' }}</span>
+                    </li>
+                    {% else %}
+                    <li class="text-muted">Todavía no hay novedades registradas.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bomberos sin elementos -->
+    <div class="col-lg-6 mb-4" id="sin-prendas">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-person-x"></i> Bomberos sin elementos asignados</span>
+                <a href="{{ url_for('roperia.asignar') }}" class="btn btn-sm btn-outline-dark">Asignar</a>
+            </div>
+            <div class="card-body">
+                {% if bomberos_sin_prendas %}
+                <div class="d-flex flex-wrap gap-2">
+                    {% for b in bomberos_sin_prendas %}
+                    <span class="badge bg-secondary fs-6">{{ b.apellido }}, {{ b.nombre }} ({{ b.legajo }})</span>
+                    {% endfor %}
+                </div>
+                <div class="form-text mt-2">
+                    Se les puede asignar elementos desde <a href="{{ url_for('roperia.asignar') }}">Asignar</a>.
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">Todos los bomberos activos tienen al menos un elemento asignado. ✅</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Garantías y vencimientos -->
+    <div class="col-12 mb-4" id="garantias-vencimientos">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-shield-exclamation"></i> Garantías y vencimientos</span>
+                <a href="{{ url_for('roperia.garantias') }}" class="btn btn-sm btn-outline-secondary">Ver envíos a garantía</a>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <strong class="badge badge-garantia fs-6 mb-2">En garantía: {{ garantias_vencimientos.en_garantia|length }}</strong>
+                        <ul class="small mb-0 ps-3">
+                            {% for p in garantias_vencimientos.en_garantia[:8] %}
+                            <li><a href="{{ url_for('roperia.detalle', prenda_id=p.id) }}">{{ p.codigo }}</a> — hasta {{ p.garantia_hasta.strftime('%d/%m/%Y') }}</li>
+                            {% else %}
+                            <li class="text-muted">Ninguno.</li>
+                            {% endfor %}
+                            {% if garantias_vencimientos.en_garantia|length > 8 %}
+                            <li class="text-muted">…y {{ garantias_vencimientos.en_garantia|length - 8 }} más.</li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                    <div class="col-md-3">
+                        <strong class="badge badge-vencido fs-6 mb-2">Vencidos: {{ garantias_vencimientos.vencidos|length }}</strong>
+                        <ul class="small mb-0 ps-3">
+                            {% for p in garantias_vencimientos.vencidos[:8] %}
+                            <li><a href="{{ url_for('roperia.detalle', prenda_id=p.id) }}">{{ p.codigo }}</a> — venció {{ p.vencimiento.strftime('%d/%m/%Y') }}</li>
+                            {% else %}
+                            <li class="text-muted">Ninguno.</li>
+                            {% endfor %}
+                            {% if garantias_vencimientos.vencidos|length > 8 %}
+                            <li class="text-muted">…y {{ garantias_vencimientos.vencidos|length - 8 }} más.</li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                    <div class="col-md-3">
+                        <strong class="badge badge-por-vencer fs-6 mb-2">Por vencer: {{ garantias_vencimientos.por_vencer|length }}</strong>
+                        <ul class="small mb-0 ps-3">
+                            {% for p in garantias_vencimientos.por_vencer[:8] %}
+                            <li><a href="{{ url_for('roperia.detalle', prenda_id=p.id) }}">{{ p.codigo }}</a> — {{ p.vencimiento.strftime('%d/%m/%Y') }}</li>
+                            {% else %}
+                            <li class="text-muted">Ninguno.</li>
+                            {% endfor %}
+                            {% if garantias_vencimientos.por_vencer|length > 8 %}
+                            <li class="text-muted">…y {{ garantias_vencimientos.por_vencer|length - 8 }} más.</li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                    <div class="col-md-3">
+                        <strong class="badge bg-warning text-dark fs-6 mb-2">Envíos pendientes: {{ garantias_vencimientos.envios_pendientes }}</strong>
+                        <ul class="small mb-0 ps-3">
+                            <li class="text-muted">
+                                {% if garantias_vencimientos.envios_pendientes %}
+                                Hay envíos a garantía sin cerrar.
+                                {% else %}
+                                Ninguno pendiente.
+                                {% endif %}
+                            </li>
+                        </ul>
+                        <a href="{{ url_for('roperia.garantias') }}" class="btn btn-sm btn-outline-dark mt-2">Bandeja de garantías</a>
+                    </div>
+                </div>
+                <div class="form-text mt-2">
+                    El vencimiento se calcula con la fecha de fabricación + 10 años de vida útil.
+                    Editá las fechas desde el <a href="{{ url_for('roperia.index') }}">inventario</a> → editar elemento.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Respaldo -->
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-database-down"></i> Respaldo de la base de datos</span>
+                <a href="{{ url_for('panel.respaldos') }}" class="btn btn-sm btn-outline-secondary">Gestionar respaldos</a>
+            </div>
+            <div class="card-body">
+                {% if ultimo_respaldo %}
+                <span class="text-muted">Último respaldo:</span>
+                <strong>{{ ultimo_respaldo.nombre }}</strong>
+                <span class="text-muted small">({{ ultimo_respaldo.fecha.strftime('%d/%m/%Y %H:%M') }})</span>
+                {% else %}
+                <span class="text-muted">Todavía no hay respaldos. Creá uno desde <a href="{{ url_for('panel.respaldos') }}">Respaldos</a>.</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

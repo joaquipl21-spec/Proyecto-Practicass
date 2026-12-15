@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Editar Tipo' if tipo else 'Nuevo Tipo' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-{{ 'pencil' if tipo else 'plus-lg' }}"></i>
+                    {{ 'Editar Tipo de Elemento' if tipo else 'Nuevo Tipo de Elemento' }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre del tipo *</label>
+                        <input type="text" name="nombre" class="form-control" required
+                               placeholder="Ej: Casco de incendio" value="{{ datos.nombre }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descripción <span class="text-muted">(opcional)</span></label>
+                        <textarea name="descripcion" class="form-control" rows="2"
+                                  placeholder="Datos útiles sobre el tipo...">{{ datos.descripcion }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Stock mínimo <span class="text-muted">(opcional)</span></label>
+                        <input type="number" name="stock_minimo" class="form-control" min="0"
+                               placeholder="Ej: 5" value="{{ datos.stock_minimo }}">
+                        <div class="form-text">Si está vacío, no genera alertas de stock para este tipo.</div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="en_planilla" value="1" id="chkPlanilla"
+                               {% if datos.en_planilla %}checked{% endif %}>
+                        <label class="form-check-label" for="chkPlanilla">
+                            <strong>Va en la planilla CONTROL DE ROPA</strong>
+                            <div class="form-text mt-0">Si lo desmarcás, el tipo no aparece en las planillas.</div>
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100">
+                        {{ 'Guardar Cambios' if tipo else 'Crear Tipo' }}
+                    </button>
+                </form>
+                <div class="mt-3 text-center">
+                    <a href="{{ url_for('roperia.tipos_index') }}" class="btn btn-outline-secondary">Volver</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

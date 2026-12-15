@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Imágenes de la Planilla{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2 class="mb-0"><i class="bi bi-camera"></i> Imágenes de la planilla</h2>
+    <div>
+        <a href="{{ url_for('planillas.imprimir', planilla_id=planilla.id) }}" class="btn btn-outline-success me-1">
+            <i class="bi bi-printer"></i> Imprimir
+        </a>
+        <a href="{{ url_for('planillas.editar', planilla_id=planilla.id) }}" class="btn btn-outline-primary me-1">
+            <i class="bi bi-pencil"></i> Editar
+        </a>
+        <a href="{{ url_for('planillas.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver a planillas
+        </a>
+    </div>
+</div>
+
+<!-- Datos de la planilla -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-light">
+        <i class="bi bi-clipboard-data"></i> Planilla de <strong>{{ planilla.nombre_bombero }}</strong>
+    </div>
+    <div class="card-body py-2 d-flex flex-wrap gap-3">
+        <span><span class="text-muted">Año:</span> <strong>{{ planilla.anio }}</strong></span>
+        <span><span class="text-muted">Fecha de control:</span> <strong>{{ planilla.fecha_control.strftime('%d/%m/%Y') }}</strong></span>
+        <span><span class="text-muted">Casillero:</span> <strong>{{ planilla.casillero_nro or '—' }}</strong></span>
+        <span><span class="text-muted">Legajo:</span> <strong>{{ planilla.personal.legajo if planilla.personal else '—' }}</strong></span>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Subir -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-light"><i class="bi bi-upload"></i> Subir imágenes</div>
+            <div class="card-body">
+                {% if restantes > 0 %}
+                <form method="POST" enctype="multipart/form-data">
+                    <input type="file" name="imagenes" class="form-control mb-3"
+                           multiple accept="image/*" required>
+                    <div class="form-text mb-3">
+                        Elegí una o varias fotos del material. Formatos: JPG, PNG, WEBP o GIF,
+                        hasta <strong>{{ max_mb }} MB</strong> cada una.
+                        Quedan <strong>{{ restantes }}</strong> de {{ max_imagenes }} imágenes
+                        para esta planilla.
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-cloud-arrow-up"></i> Subir imágenes
+                    </button>
+                </form>
+                {% else %}
+                <div class="alert alert-warning mb-0">
+                    Esta planilla ya tiene el máximo de {{ max_imagenes }} imágenes.
+                    Eliminá alguna para poder subir otra.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Galería -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-images"></i> Imágenes ({{ imagenes|length }})</span>
+                {% if imagenes %}
+                <span class="text-muted small">Clic en la foto para verla en grande</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if imagenes %}
+                <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3">
+                    {% for img in imagenes %}
+                    <div class="col">
+                        <div class="border rounded p-2 h-100">
+                            <a href="{{ url_for('planillas.ver_imagen', planilla_id=planilla.id, imagen_id=img.id) }}"
+                               target="_blank" rel="noopener">
+                                <img src="{{ url_for('planillas.ver_imagen', planilla_id=planilla.id, imagen_id=img.id) }}"
+                                     class="img-fluid rounded w-100" style="height:150px; object-fit:cover;"
+                                     loading="lazy" alt="{{ img.original or 'Imagen de la planilla' }}">
+                            </a>
+                            <div class="small text-muted mt-1 text-truncate" title="{{ img.original or '' }}">
+                                {{ img.original or '—' }}
+                            </div>
+                            <div class="small text-muted">
+                                {{ img.fecha_local }} · {{ img.subido_por or '—' }}
+                            </div>
+                            <form method="POST"
+                                  action="{{ url_for('planillas.borrar_imagen', planilla_id=planilla.id, imagen_id=img.id) }}"
+                                  class="mt-1"
+                                  onsubmit="return confirm('¿Eliminar esta imagen?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+                                    <i class="bi bi-trash"></i> Eliminar
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-5">
+                    <i class="bi bi-camera" style="font-size:2rem"></i>
+                    <p class="mt-2 mb-0">Todavía no hay imágenes en esta planilla.</p>
+                    <p class="small mb-0">Subí fotos del material devuelto como respaldo.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

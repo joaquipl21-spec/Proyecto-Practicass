@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Ropera - Inventario{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2><i class="bi bi-box-seam"></i> Inventario de Elementos</h2>
+    <div class="flex-wrap gap-1 d-flex">
+        <a href="{{ url_for('roperia.agregar') }}" class="btn btn-danger"><i class="bi bi-plus-lg"></i> Nuevo Elemento</a>
+        <a href="{{ url_for('roperia.carga_masiva') }}" class="btn btn-warning text-dark"><i class="bi bi-collection-plus"></i> Carga Masiva</a>
+        <a href="{{ url_for('roperia.asignar') }}" class="btn btn-primary"><i class="bi bi-person-check"></i> Asignar</a>
+        <a href="{{ url_for('roperia.etiquetas') }}" class="btn btn-outline-dark"><i class="bi bi-tags"></i> Etiquetas</a>
+        <a href="{{ url_for('roperia.tipos_index') }}" class="btn btn-outline-secondary"><i class="bi bi-bookmark"></i> Tipos</a>
+        <a href="{{ url_for('roperia.por_bombero') }}" class="btn btn-outline-dark"><i class="bi bi-people"></i> Por Bombero</a>
+        <a href="{{ url_for('roperia.inventario_imprimir', estado=filtro or None) }}" class="btn btn-outline-danger"><i class="bi bi-printer"></i> Imprimir inventario</a>
+        <a href="{{ url_for('roperia.exportar_excel') }}" class="btn btn-success"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label visually-hidden">Estado</label>
+                <select name="estado" class="form-select" onchange="this.form.submit()">
+                    <option value="">Todos los estados</option>
+                    {% for estado in estados %}
+                    <option value="{{ estado }}" {% if filtro == estado %}selected{% endif %}>
+                        {{ estado.replace('_', ' ') }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center no-print">
+        <span class="small text-muted">
+            Seleccioná elementos para imprimir su etiqueta con el código.
+        </span>
+        <span>
+            <button type="button" class="btn btn-sm btn-outline-secondary me-2" onclick="marcarTodos(true)">Todos</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary me-2" onclick="marcarTodos(false)">Ninguno</button>
+            <button type="button" class="btn btn-sm btn-dark" onclick="imprimirEtiquetas()" id="btnEtiquetas">
+                <i class="bi bi-printer"></i> Imprimir etiquetas (<span id="cantEtiquetas">0</span>)
+            </button>
+        </span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:36px" class="no-print">
+                            <input type="checkbox" class="form-check-input" id="chkTodas" onclick="marcarTodos(this.checked)">
+                        </th>
+                        <th>Código</th>
+                        <th>Tipo</th>
+                        <th>Talla</th>
+                        <th>Proveedor</th>
+                        <th>Estado</th>
+                        <th>Garantía / Vencimiento</th>
+                        <th>Ingreso</th>
+                        <th>Asignada a</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for prenda in prendas %}
+                    <tr>
+                        <td class="no-print">
+                            <input type="checkbox" class="form-check-input chk-etiqueta" value="{{ prenda.id }}"
+                                   onchange="actualizarContador()">
+                        </td>
+                        <td><a href="{{ url_for('roperia.detalle', prenda_id=prenda.id) }}" class="fw-bold text-decoration-none">{{ prenda.codigo }}</a></td>
+                        <td>{{ prenda.tipo.nombre }}</td>
+                        <td>{{ prenda.talla }}</td>
+                        <td>
+                            {% if prenda.proveedor %}
+                                {{ prenda.proveedor.nombre }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge badge-estado
+                                {% if prenda.estado == 'DISPONIBLE' %}bg-success
+                                {% elif prenda.estado == 'RESERVA' %}bg-info
+                                {% elif prenda.estado == 'DAÑADA' %}bg-warning text-dark
+                                {% elif prenda.estado == 'EN_REPARACION' %}bg-secondary
+                                {% elif prenda.estado == 'EN_PROCESO' %}bg-primary
+                                {% elif prenda.estado == 'EN_GARANTIA' %}badge-purple
+                                {% else %}bg-danger{% endif %}">
+                                {{ prenda.estado.replace('_', ' ') }}
+                            </span>
+                            {% if prenda.asignacion_vigente %}
+                            <span class="badge bg-dark" title="Asignado a {{ prenda.asignacion_vigente.bombero.apellido }}, {{ prenda.asignacion_vigente.bombero.nombre }}">
+                                <i class="bi bi-person"></i> ASIGNADA
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="small">
+                            {% if prenda.en_garantia %}
+                            <span class="badge badge-garantia mb-1"><i class="bi bi-shield-check"></i> En garantía</span>
+                            {% endif %}
+                            {% if prenda.estado_vencimiento == 'VENCIDO' %}
+                            <span class="badge badge-vencido mb-1">Vencido {{ prenda.vencimiento.strftime('%d/%m/%Y') }}</span>
+                            {% elif prenda.estado_vencimiento == 'POR_VENCER' %}
+                            <span class="badge badge-por-vencer mb-1">Vence {{ prenda.vencimiento.strftime('%d/%m/%Y') }}</span>
+                            {% elif prenda.vencimiento %}
+                            <span class="text-muted">Vence {{ prenda.vencimiento.strftime('%d/%m/%Y') }}</span>
+                            {% endif %}
+                            {% if not prenda.en_garantia and not prenda.vencimiento %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ prenda.fecha_ingreso.strftime('%d/%m/%Y') if prenda.fecha_ingreso else '-' }}</td>
+                        <td>
+                            {% if prenda.asignacion_vigente %}
+                                {{ prenda.asignacion_vigente.bombero.apellido }}, {{ prenda.asignacion_vigente.bombero.nombre }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('roperia.editar', prenda_id=prenda.id) }}" class="btn btn-sm btn-outline-secondary" title="Editar datos"><i class="bi bi-pencil"></i></a>
+                            <a href="{{ url_for('roperia.cambiar_estado', prenda_id=prenda.id) }}" class="btn btn-sm btn-outline-primary" title="Cambiar estado"><i class="bi bi-arrow-left-right"></i></a>
+                            {% if prenda.asignacion_vigente %}
+                                <form method="POST" action="{{ url_for('roperia.devolver', prenda_id=prenda.id) }}" onsubmit="return confirm('¿Devolver este elemento a ropería?');" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Devolver"><i class="bi bi-arrow-return-left"></i></button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="10" class="text-center text-muted">No hay elementos registrados.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function marcarTodos(estado) {
+        document.querySelectorAll('.chk-etiqueta').forEach(c => c.checked = estado);
+        const chk = document.getElementById('chkTodas');
+        if (chk) chk.checked = estado;
+        actualizarContador();
+    }
+
+    function actualizarContador() {
+        const n = document.querySelectorAll('.chk-etiqueta:checked').length;
+        document.getElementById('cantEtiquetas').textContent = n;
+    }
+
+    function imprimirEtiquetas() {
+        const ids = Array.from(document.querySelectorAll('.chk-etiqueta:checked'))
+            .map(c => c.value);
+        if (ids.length === 0) {
+            alert('Seleccioná al menos un elemento para imprimir su etiqueta.');
+            return;
+        }
+        const params = ids.map(id => 'ids=' + encodeURIComponent(id)).join('&');
+        window.location.href = "{{ url_for('roperia.etiquetas') }}?" + params;
+    }
+
+    actualizarContador();
+</script>
+{% endblock %}

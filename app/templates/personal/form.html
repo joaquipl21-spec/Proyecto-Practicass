@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Nuevo Bombero{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0"><i class="bi bi-person-plus"></i> Registrar Bombero</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Número de Legajo</label>
+                        <input type="text" name="legajo" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" name="nombre" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Apellido</label>
+                        <input type="text" name="apellido" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Cargo / Jerarquía</label>
+                        <select name="cargo" class="form-select" required>
+                            <option value="Bombero">Bombero</option>
+                            <option value="Cabo">Cabo</option>
+                            <option value="Sargento">Sargento</option>
+                            <option value="Suboficial">Suboficial</option>
+                            <option value="Oficial">Oficial</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Casillero N° <span class="text-muted">(opcional)</span></label>
+                        <input type="text" name="casillero" class="form-control" placeholder="Ej. 12">
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100">Guardar Personal</button>
+                </form>
+                <div class="mt-3 text-center">
+                    <a href="{{ url_for('personal.index') }}" class="btn btn-outline-secondary">Volver</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

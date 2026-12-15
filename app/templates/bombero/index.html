@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Mis Elementos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-shirt"></i> Mis Elementos</h2>
+    <a href="{{ url_for('bombero.reportar_dano') }}" class="btn btn-danger"><i class="bi bi-exclamation-triangle"></i> Reportar Daño</a>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Elementos Asignados</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr><th>Código</th><th>Tipo</th><th>Talla</th><th>Estado</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for prenda in prendas %}
+                            <tr>
+                                <td><strong>{{ prenda.codigo }}</strong></td>
+                                <td>{{ prenda.tipo.nombre }}</td>
+                                <td>{{ prenda.talla }}</td>
+                                <td>
+                                    <span class="badge badge-estado
+                                        {% if prenda.estado == 'DISPONIBLE' %}bg-success
+                                        {% elif prenda.estado == 'RESERVA' %}bg-info
+                                        {% elif prenda.estado == 'DAÑADA' %}bg-warning text-dark
+                                        {% elif prenda.estado == 'EN_REPARACION' %}bg-secondary
+                                        {% elif prenda.estado == 'EN_PROCESO' %}bg-primary
+                                        {% elif prenda.estado == 'EN_GARANTIA' %}badge-purple
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ prenda.estado.replace('_', ' ') }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted">No tienes elementos asignados.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Mis Reportes de Daño</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr><th>Elemento</th><th>Mensaje</th><th>Estado</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for reporte in reportes %}
+                            <tr>
+                                <td><strong>{{ reporte.prenda.codigo }}</strong></td>
+                                <td>{{ reporte.mensaje }}</td>
+                                <td>
+                                    <span class="badge {% if reporte.estado == 'PENDIENTE' %}bg-warning text-dark{% elif reporte.estado == 'EN_PROCESO' %}bg-primary{% elif reporte.estado == 'EN_GARANTIA' %}badge-purple{% else %}bg-success{% endif %}">
+                                        {{ reporte.estado.replace('_', ' ') }}
+                                    </span>
+                                    {% if reporte.resultado %}
+                                    <div class="text-muted" style="font-size:.75rem">
+                                        {{ resultado_etiqueta(reporte.resultado) }}
+                                    </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="3" class="text-center text-muted">No tienes reportes.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

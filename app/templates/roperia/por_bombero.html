@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Elementos por Bombero{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <h2><i class="bi bi-people"></i> Qué tiene cada bombero</h2>
+    <div>
+        <button type="button" class="btn btn-outline-secondary me-2" onclick="window.print()">
+            <i class="bi bi-printer"></i> Imprimir / PDF
+        </button>
+        <a href="{{ url_for('roperia.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver al inventario
+        </a>
+    </div>
+</div>
+
+<!-- Resumen -->
+<div class="row mb-4 no-print">
+    <div class="col-md-4">
+        <div class="card text-bg-dark shadow-sm">
+            <div class="card-body text-center">
+                <div class="fs-2 fw-bold">{{ filas|length }}</div>
+                <div>Bomberos activos</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-bg-success shadow-sm">
+            <div class="card-body text-center">
+                <div class="fs-2 fw-bold">{{ total_prendas }}</div>
+                <div>Elementos asignados</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-bg-warning shadow-sm">
+            <div class="card-body text-center">
+                <div class="fs-2 fw-bold">{{ sin_asignar }}</div>
+                <div>Bomberos sin elementos</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Encabezado para impresión -->
+<div class="text-center mb-3 d-none d-print-block">
+    <h3 class="mb-0">INVENTARIO DE ROPA — ELEMENTOS POR BOMBERO</h3>
+    <div class="text-muted small">Generado el {{ hoy }}</div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% for fila in filas %}
+        <div class="mb-4" style="page-break-inside: avoid;">
+            <div class="d-flex justify-content-between align-items-center bg-light px-3 py-2 rounded">
+                <div>
+                    <strong class="fs-6">{{ fila.bombero.apellido }}, {{ fila.bombero.nombre }}</strong>
+                    <span class="text-muted small ms-2">Legajo {{ fila.bombero.legajo }} — {{ fila.bombero.cargo }}</span>
+                </div>
+                <span class="badge {% if fila.prendas %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                    {{ fila.prendas|length }} elemento(s)
+                </span>
+            </div>
+
+            {% if fila.prendas %}
+            <table class="table table-sm table-bordered align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:140px">Código</th>
+                        <th>Tipo</th>
+                        <th style="width:90px">Talla</th>
+                        <th style="width:170px">Estado</th>
+                        <th style="width:110px">Ingreso</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in fila.prendas %}
+                    <tr>
+                        <td><a href="{{ url_for('roperia.detalle', prenda_id=p.id) }}"><strong>{{ p.codigo }}</strong></a></td>
+                        <td>{{ p.tipo.nombre }}</td>
+                        <td>{{ p.talla }}</td>
+                        <td>
+                            <span class="badge badge-estado
+                                {% if p.estado == 'DISPONIBLE' %}bg-success
+                                {% elif p.estado == 'RESERVA' %}bg-info
+                                {% elif p.estado == 'DAÑADA' %}bg-warning text-dark
+                                {% elif p.estado == 'EN_REPARACION' %}bg-secondary
+                                {% elif p.estado == 'EN_PROCESO' %}bg-primary
+                                {% elif p.estado == 'EN_GARANTIA' %}badge-purple
+                                {% else %}bg-danger{% endif %}">
+                                {{ p.estado.replace('_', ' ') }}
+                            </span>
+                        </td>
+                        <td class="small">{{ p.fecha_ingreso.strftime('%d/%m/%Y') if p.fecha_ingreso else '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="text-muted small px-3 py-2">Sin elementos asignados.</div>
+            {% endif %}
+        </div>
+        {% else %}
+        <p class="text-muted text-center mb-0">No hay bomberos activos.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style media="print">
+    .no-print, nav, .alert { display: none !important; }
+    body { background: #fff; }
+    .card { box-shadow: none !important; border: 1px solid #ddd; }
+    a { text-decoration: none; color: inherit; }
+    .container { max-width: 100% !important; }
+</style>
+{% endblock %}

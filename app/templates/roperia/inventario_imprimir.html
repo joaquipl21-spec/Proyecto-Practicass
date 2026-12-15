@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Inventario imprimible{% endblock %}
+
+{% block content %}
+<style>
+    @page { size: A4 portrait; margin: 12mm; }
+    @media print {
+        .no-print { display: none !important; }
+        body { background: #fff !important; }
+        .card { border: none !important; box-shadow: none !important; }
+        .tabla-inv { font-size: 10.5px; }
+        .tabla-inv th, .tabla-inv td { padding: 3px 5px; }
+        tr { break-inside: avoid; page-break-inside: avoid; }
+        thead { display: table-header-group; }
+        .badge { border: 1px solid #444 !important; color: #000 !important;
+                 background: #fff !important; font-weight: 600; }
+        .badge-print-oscura { background: #ddd !important; }
+    }
+    .tabla-inv td, .tabla-inv th { padding: .3rem .45rem; vertical-align: middle; }
+</style>
+
+<!-- Título y botones -->
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <h2><i class="bi bi-printer"></i> Inventario imprimible</h2>
+    <div>
+        <a href="{{ url_for('roperia.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-box-seam"></i> Volver al inventario
+        </a>
+        <button type="button" class="btn btn-danger" onclick="window.print()">
+            <i class="bi bi-printer"></i> Imprimir / Guardar PDF
+        </button>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card shadow-sm mb-3 no-print">
+    <div class="card-header"><i class="bi bi-funnel"></i> Filtros</div>
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-start">
+            <div class="col-md-4">
+                <span class="form-label small fw-bold">Estado</span>
+                {% for estado in estados %}
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="estado"
+                           value="{{ estado }}" id="est_{{ estado }}"
+                           {% if estado in filtros.estados %}checked{% endif %}>
+                    <label class="form-check-label small" for="est_{{ estado }}">
+                        {{ estado.replace('_', ' ') }}
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="col-md-3">
+                <span class="form-label small fw-bold">Vencimiento / garantía</span>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="venc" value="vencidos"
+                           id="venc_v" {% if 'vencidos' in filtros.venc %}checked{% endif %}>
+                    <label class="form-check-label small" for="venc_v">Vencidos (vida útil)</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="venc" value="por_vencer"
+                           id="venc_p" {% if 'por_vencer' in filtros.venc %}checked{% endif %}>
+                    <label class="form-check-label small" for="venc_p">Por vencer (≤ 30 días)</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="venc" value="garantia"
+                           id="venc_g" {% if 'garantia' in filtros.venc %}checked{% endif %}>
+                    <label class="form-check-label small" for="venc_g">Garantía vencida</label>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Tipo de elemento</label>
+                <select name="tipo_id" class="form-select form-select-sm">
+                    <option value="">Todos los tipos</option>
+                    {% for t in tipos %}
+                    <option value="{{ t.id }}" {% if t.id == filtros.tipo_id %}selected{% endif %}>
+                        {{ t.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <label class="form-label small fw-bold mt-2">Texto (código o tipo)</label>
+                <input type="text" name="q" class="form-control form-control-sm"
+                       value="{{ filtros.q }}" placeholder="Ej: CAS-">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Asignación</label>
+                <select name="asignado" class="form-select form-select-sm">
+                    <option value="" {% if not filtros.asignado %}selected{% endif %}>Todas</option>
+                    <option value="no" {% if filtros.asignado == 'no' %}selected{% endif %}>Sin asignar</option>
+                    <option value="si" {% if filtros.asignado == 'si' %}selected{% endif %}>Asignados</option>
+                </select>
+                <label class="form-label small fw-bold mt-2">Bombero</label>
+                <select name="bombero_id" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    {% for b in bomberos %}
+                    <option value="{{ b.id_bombero }}"
+                            {% if b.id_bombero == filtros.bombero_id %}selected{% endif %}>
+                        {{ b.apellido }}, {{ b.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-dark btn-sm">
+                    <i class="bi bi-funnel"></i> Aplicar filtros
+                </button>
+                <a href="{{ url_for('roperia.inventario_imprimir') }}" class="btn btn-outline-secondary btn-sm">
+                    Limpiar
+                </a>
+                <button type="button" class="btn btn-danger btn-sm ms-auto" onclick="window.print()">
+                    <i class="bi bi-printer"></i> Imprimir / Guardar PDF
+                </button>
+            </div>
+        </form>
+        <div class="form-text mt-2">
+            En el diálogo de impresión elegí <strong>"Guardar como PDF"</strong> para bajar el archivo.
+        </div>
+    </div>
+</div>
+
+<!-- Encabezado del documento (se imprime) -->
+<div class="border-bottom pb-2 mb-3 d-print-block">
+    <h4 class="mb-0">INVENTARIO DE ELEMENTOS — Bomberos</h4>
+    <div class="small text-muted">
+        Emitido el {{ hoy }} · Filtros: {{ filtro_desc }}
+    </div>
+</div>
+
+<!-- Resumen (se imprime) -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <span class="badge bg-dark fs-6">Total: {{ resumen.total }}</span>
+    <span class="badge bg-warning text-dark fs-6">Dañados: {{ resumen.danados }}</span>
+    <span class="badge bg-primary fs-6">En proceso/garantía: {{ resumen.en_proceso }}</span>
+    <span class="badge bg-danger fs-6">Vencidos: {{ resumen.vencidos }}</span>
+    <span class="badge bg-info text-dark fs-6">Por vencer: {{ resumen.por_vencer }}</span>
+    <span class="badge badge-vencido fs-6">Garantía vencida: {{ resumen.garantia_vencida }}</span>
+    {% if resumen.sin_fecha %}
+    <span class="badge bg-secondary fs-6">Sin fecha de fabricación: {{ resumen.sin_fecha }}</span>
+    {% endif %}
+</div>
+{% if resumen.sin_fecha %}
+<div class="form-text mb-3 no-print">
+    {{ resumen.sin_fecha }} elemento(s) sin fecha de fabricación: no se les puede calcular el
+    vencimiento y por eso quedan fuera del filtro de vencidos.
+</div>
+{% endif %}
+
+<!-- Listado (se imprime) -->
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm tabla-inv align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:34px">#</th>
+                        <th style="width:95px">Código</th>
+                        <th>Tipo</th>
+                        <th style="width:55px">Talla</th>
+                        <th style="width:120px">Estado</th>
+                        <th style="width:110px">Vencimiento</th>
+                        <th style="width:105px">Garantía</th>
+                        <th style="width:170px">Asignado a</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in prendas %}
+                    <tr>
+                        <td class="text-muted">{{ loop.index }}</td>
+                        <td><strong>{{ p.codigo }}</strong></td>
+                        <td>{{ p.tipo.nombre }}</td>
+                        <td>{{ p.talla }}</td>
+                        <td>
+                            <span class="badge
+                                {% if p.estado == 'DISPONIBLE' %}bg-success
+                                {% elif p.estado == 'RESERVA' %}bg-info text-dark
+                                {% elif p.estado == 'DAÑADA' %}bg-warning text-dark
+                                {% elif p.estado == 'EN_REPARACION' %}bg-secondary
+                                {% elif p.estado == 'EN_PROCESO' %}bg-primary
+                                {% elif p.estado == 'EN_GARANTIA' %}badge-purple
+                                {% else %}bg-danger{% endif %}">
+                                {{ p.estado.replace('_', ' ') }}
+                            </span>
+                        </td>
+                        <td class="small">
+                            {% if p.estado_vencimiento == 'VENCIDO' %}
+                            <span class="badge badge-vencido">VENCIDO {{ p.vencimiento.strftime('%d/%m/%Y') }}</span>
+                            {% elif p.estado_vencimiento == 'POR_VENCER' %}
+                            <span class="badge badge-por-vencer">Vence {{ p.vencimiento.strftime('%d/%m/%Y') }}</span>
+                            {% elif p.vencimiento %}
+                            Vence {{ p.vencimiento.strftime('%d/%m/%Y') }}
+                            {% else %}
+                            <span class="text-muted">Sin fecha</span>
+                            {% endif %}
+                        </td>
+                        <td class="small">
+                            {% if p.garantia_hasta %}
+                                {% if p.en_garantia %}
+                                Hasta {{ p.garantia_hasta.strftime('%d/%m/%Y') }}
+                                {% else %}
+                                <span class="badge badge-vencido">Vencida {{ p.garantia_hasta.strftime('%d/%m/%Y') }}</span>
+                                {% endif %}
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="small">
+                            {% if p.asignacion_vigente %}
+                            {{ p.asignacion_vigente.bombero.apellido }}, {{ p.asignacion_vigente.bombero.nombre }}
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            Ningún elemento coincide con los filtros aplicados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="text-muted small mt-2 d-print-block">
+    Documento generado el {{ hoy }} desde el Sistema de Inventario de Bomberos.
+</div>
+{% endblock %}

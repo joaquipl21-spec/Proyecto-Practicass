@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}Carga Masiva de Elementos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-collection-plus"></i> Carga Masiva de Elementos</h2>
+    <a href="{{ url_for('roperia.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver al inventario</a>
+</div>
+
+<!-- Selector de método -->
+<ul class="nav nav-pills mb-3" id="metodos" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link {% if modo != 'excel' %}active{% endif %}" id="tab-form" data-bs-toggle="pill" data-bs-target="#pills-form" type="button">
+            <i class="bi bi-keyboard"></i> Carga rápida (formulario)
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link {% if modo == 'excel' %}active{% endif %}" id="tab-excel" data-bs-toggle="pill" data-bs-target="#pills-excel" type="button">
+            <i class="bi bi-file-earmark-excel"></i> Desde archivo Excel
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="pills-content">
+    <!-- MÉTODO 1: FORMULARIO DINÁMICO -->
+    <div class="tab-pane fade {% if modo != 'excel' %}show active{% endif %}" id="pills-form">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-keyboard"></i> Completá una fila por elemento</span>
+                <button type="button" class="btn btn-sm btn-outline-light" onclick="agregarFila()">
+                    <i class="bi bi-plus-lg"></i> Agregar fila
+                </button>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="formCarga">
+                    <input type="hidden" name="modo" value="formulario">
+
+                    <!-- Lista de tipos reutilizable -->
+                    <datalist id="listaTipos">
+                        {% for tipo in tipos %}
+                        <option value="{{ tipo.nombre }}">
+                        {% endfor %}
+                    </datalist>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle" id="tablaFilas">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:40px">#</th>
+                                    <th>Código *</th>
+                                    <th>Tipo de elemento *</th>
+                                    <th>Talla *</th>
+                                    <th>Fabricación</th>
+                                    <th>Garantía hasta</th>
+                                    <th style="width:60px"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for fila in filas %}
+                                <tr>
+                                    <td class="text-muted num-fila">{{ loop.index }}</td>
+                                    <td><input type="text" name="codigo" class="form-control form-control-sm" placeholder="CAS-001" value="{{ fila.codigo }}" required></td>
+                                    <td><input type="text" name="tipo_nombre" class="form-control form-control-sm" list="listaTipos" placeholder="Escribí o elegí..." value="{{ fila.tipo_nombre }}" required></td>
+                                    <td><input type="text" name="talla" class="form-control form-control-sm" placeholder="M, 42..." value="{{ fila.talla }}" required></td>
+                                    <td><input type="text" name="fabricacion" class="form-control form-control-sm" placeholder="2019" value="{{ fila.fabricacion or '' }}"></td>
+                                    <td><input type="text" name="garantia" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="{{ fila.garantia or '' }}"></td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="quitarFila(this)" title="Quitar fila">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <button type="button" class="btn btn-outline-primary" onclick="agregarFila()">
+                            <i class="bi bi-plus-lg"></i> Agregar fila
+                        </button>
+                        <div>
+                            <button type="button" class="btn btn-outline-secondary me-2" onclick="limpiarFilas()">
+                                <i class="bi bi-eraser"></i> Limpiar
+                            </button>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check2-circle"></i> Revisar y guardar
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-text mt-2">
+                        Al continuar, el sistema revisa códigos duplicados y tipos antes de guardar.
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MÉTODO 2: EXCEL -->
+    <div class="tab-pane fade {% if modo == 'excel' %}show active{% endif %}" id="pills-excel">
+        <div class="row">
+            <div class="col-md-7">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-success text-white">
+                        <i class="bi bi-file-earmark-excel"></i> Subir archivo Excel
+                    </div>
+                    <div class="card-body">
+                        <ol class="mb-4">
+                            <li class="mb-2">
+                                <strong>Descargá la plantilla</strong> y completala en Excel.
+                                <br>
+                                <a href="{{ url_for('roperia.descargar_plantilla') }}" class="btn btn-outline-success btn-sm mt-1">
+                                    <i class="bi bi-download"></i> Descargar plantilla
+                                </a>
+                            </li>
+                            <li class="mb-2"><strong>Guardá</strong> el archivo como <code>.xlsx</code>.</li>
+                            <li><strong>Subilo</strong> acá abajo.</li>
+                        </ol>
+
+                        <form method="POST" enctype="multipart/form-data">
+                            <input type="hidden" name="modo" value="excel">
+                            <div class="mb-3">
+                                <input type="file" name="archivo" class="form-control" accept=".xlsx,.xlsm" required>
+                            </div>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-upload"></i> Revisar y guardar
+                            </button>
+                        </form>
+
+                        <div class="alert alert-light border mt-3 mb-0 small">
+                            <strong>Columnas de la plantilla:</strong>
+                            <code>codigo</code> | <code>tipo</code> | <code>talla</code> | <code>fabricacion</code> <em>(opcional)</em> | <code>garantia</code> <em>(opcional)</em>
+                            <br>
+                            <code>fabricacion</code>: año (ej. 2019) o fecha; el vencimiento se calcula solo (10 años de vida útil).
+                            <br>
+                            La asignación a bomberos NO se hace acá: se hace después desde <strong>Asignar</strong>.
+                            <br>
+                            Se aceptan hasta 500 filas por archivo. El sistema valida todo antes de dar de alta.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-5">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-light"><i class="bi bi-info-circle"></i> Tips de carga</div>
+                    <div class="card-body small">
+                        <p><strong>Tipos disponibles en la plantilla:</strong></p>
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            {% for tipo in tipos %}
+                            <span class="badge bg-secondary">{{ tipo.nombre }}</span>
+                            {% endfor %}
+                        </div>
+                        <p class="mb-1"><strong>Ejemplos de códigos:</strong></p>
+                        <ul class="mb-0">
+                            <li><code>CAS-001</code> (casco)</li>
+                            <li><code>BOT-001</code> (bota)</li>
+                            <li><code>PAN-001</code> (pantalón)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let contadorFilas = {{ filas|length if filas else 3 }};
+
+    function agregarFila() {
+        contadorFilas++;
+        const tbody = document.querySelector('#tablaFilas tbody');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="text-muted num-fila">${contadorFilas}</td>
+            <td><input type="text" name="codigo" class="form-control form-control-sm" placeholder="CAS-001" required></td>
+            <td><input type="text" name="tipo_nombre" class="form-control form-control-sm" list="listaTipos" placeholder="Escribí o elegí..." required></td>
+            <td><input type="text" name="talla" class="form-control form-control-sm" placeholder="M, 42..." required></td>
+            <td><input type="text" name="fabricacion" class="form-control form-control-sm" placeholder="2019"></td>
+            <td><input type="text" name="garantia" class="form-control form-control-sm" placeholder="dd/mm/aaaa"></td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="quitarFila(this)" title="Quitar fila">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </td>`;
+        tbody.appendChild(tr);
+        tr.querySelector('input').focus();
+    }
+
+    function quitarFila(btn) {
+        const tbody = document.querySelector('#tablaFilas tbody');
+        if (tbody.rows.length <= 1) {
+            alert('Debe quedar al menos una fila.');
+            return;
+        }
+        btn.closest('tr').remove();
+        renumerarFilas();
+    }
+
+    function limpiarFilas() {
+        document.querySelectorAll('#tablaFilas tbody input').forEach(i => i.value = '');
+        document.querySelectorAll('#tablaFilas tbody select').forEach(s => s.selectedIndex = 0);
+        const primerInput = document.querySelector('#tablaFilas tbody input');
+        if (primerInput) primerInput.focus();
+    }
+
+    function renumerarFilas() {
+        document.querySelectorAll('#tablaFilas tbody tr').forEach((tr, i) => {
+            tr.querySelector('.num-fila').textContent = i + 1;
+        });
+        contadorFilas = document.querySelectorAll('#tablaFilas tbody tr').length;
+    }
+
+    // Permitir Enter para pasar a la siguiente celda
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && e.target.matches('#tablaFilas input')) {
+            e.preventDefault();
+            const inputs = Array.from(document.querySelectorAll('#tablaFilas input'));
+            const idx = inputs.indexOf(e.target);
+            if (idx > -1 && idx + 1 < inputs.length) {
+                inputs[idx + 1].focus();
+            } else {
+                agregarFila();
+            }
+        }
+    });
+</script>
+{% endblock %}

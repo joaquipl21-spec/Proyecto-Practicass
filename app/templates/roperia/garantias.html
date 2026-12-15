@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Garantías{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>
+        <i class="bi bi-arrow-repeat"></i> Envíos a Garantía
+        {% if pendientes %}
+        <span class="badge bg-warning text-dark">{{ pendientes }} pendiente(s)</span>
+        {% endif %}
+    </h2>
+    <a href="{{ url_for('roperia.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver al inventario
+    </a>
+</div>
+
+<!-- Filtros -->
+<ul class="nav nav-pills mb-3">
+    {% for valor, texto in [('PENDIENTE', 'Pendientes'), ('RESUELTO', 'Resueltos'), ('RECHAZADO', 'Rechazados'), ('TODOS', 'Todos')] %}
+    <li class="nav-item">
+        <a class="nav-link {% if filtro == valor %}active{% endif %}"
+           href="{{ url_for('roperia.garantias', estado=valor) }}">{{ texto }}</a>
+    </li>
+    {% endfor %}
+</ul>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Elemento</th>
+                        <th>Motivo</th>
+                        <th>Proveedor</th>
+                        <th>Enviado</th>
+                        <th>Estado</th>
+                        <th>Regreso</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in envios %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('roperia.detalle', prenda_id=e.prenda_id) }}" class="fw-bold text-decoration-none">
+                                {{ e.prenda.codigo }}
+                            </a>
+                            <div class="small text-muted">{{ e.prenda.tipo.nombre }}</div>
+                        </td>
+                        <td class="small">{{ e.motivo }}</td>
+                        <td class="small">{{ e.proveedor.nombre if e.proveedor else '—' }}</td>
+                        <td class="small">
+                            {{ e.fecha_envio.strftime('%d/%m/%Y') if e.fecha_envio else '—' }}
+                            <div class="text-muted">{{ e.usuario or '' }}</div>
+                        </td>
+                        <td>
+                            <span class="badge {% if e.resultado == 'PENDIENTE' %}bg-warning text-dark{% elif e.resultado == 'RESUELTO' %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ e.resultado }}
+                            </span>
+                        </td>
+                        <td class="small">
+                            {{ e.fecha_regreso.strftime('%d/%m/%Y') if e.fecha_regreso else '—' }}
+                            {% if e.observaciones %}
+                            <div class="text-muted">{{ e.observaciones }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if e.pendiente %}
+                            <form method="POST" action="{{ url_for('roperia.garantia_regresar', envio_id=e.id) }}"
+                                  class="d-flex gap-1 align-items-center">
+                                <select name="resultado" class="form-select form-select-sm" style="width:auto;" required>
+                                    <option value="">Regresó...</option>
+                                    <option value="RESUELTO">Resuelto</option>
+                                    <option value="RECHAZADO">Rechazado</option>
+                                </select>
+                                <input type="text" name="observaciones" class="form-control form-control-sm"
+                                       style="width:140px;" placeholder="Obs. (opcional)">
+                                <button type="submit" class="btn btn-sm btn-success"
+                                        onclick="return confirm('¿Registrar el regreso de este elemento?');">
+                                    <i class="bi bi-check-lg"></i>
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="text-muted small">Cerrado por {{ e.resuelto_por or '—' }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">
+                            No hay envíos con este filtro. ✅
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="form-text mt-2">
+            Se envían elementos desde el <a href="{{ url_for('roperia.index') }}">inventario</a>
+            (detalle → "Enviar a garantía"). Al registrar el regreso, el elemento vuelve a
+            DISPONIBLE (resuelto) o pasa a DAÑADA (rechazado).
+        </div>
+    </div>
+</div>
+{% endblock %}
